@@ -41,7 +41,7 @@ Public Class OpPlayer
     End Sub
 
     Private Sub LPlayer_Click(ByVal sender As Object, ByVal e As System.EventArgs) Handles LPlayer.Click
-        If pArg Is Nothing OrElse pArg.Length = 0 Then Exit Sub
+        If pArg Is Nothing OrElse pArg.Length = 0 OrElse LPlayer.SelectedIndex < 0 Then Exit Sub
 
         CurrPlayer = LPlayer.SelectedIndex
         ShowInTextbox()
@@ -180,7 +180,11 @@ Public Class OpPlayer
         InitializeComponent()
 
         pArg = MainWindow.pArgs.Clone
-        CurrPlayer = xCurrPlayer
+        If pArg Is Nothing OrElse pArg.Length = 0 Then
+            CurrPlayer = 0
+        Else
+            CurrPlayer = Math.Max(0, Math.Min(UBound(pArg), xCurrPlayer))
+        End If
         ResetLPlayer_ShowInTextbox()
     End Sub
 

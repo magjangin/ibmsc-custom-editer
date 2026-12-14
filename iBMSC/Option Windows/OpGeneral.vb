@@ -40,8 +40,8 @@ Public Class OpGeneral
             Case 4 : zEncoding = System.Text.Encoding.UTF32
             Case 5 : zEncoding = System.Text.Encoding.UTF7
             Case 6 : zEncoding = System.Text.Encoding.UTF8
-            Case 7 : zEncoding = System.Text.Encoding.GetEncoding(932)
-            Case 8 : zEncoding = System.Text.Encoding.GetEncoding(51949)
+            Case 7 : zEncoding = iBMSC.Editor.Functions.ResolveEncoding(932)
+            Case 8 : zEncoding = iBMSC.Editor.Functions.ResolveEncoding(51949, 949)
         End Select
         'zSort = CSortingMethod.SelectedIndex
         zMiddle = IIf(rMiddleDrag.Checked, 1, 0)
@@ -160,63 +160,53 @@ Public Class OpGeneral
     Private Sub Associate(ByVal xExt As String, ByVal xClass As String, ByVal xDescription As String, ByVal isIBMSC As Boolean)
         If MsgBox(Replace(Strings.Messages.FileAssociationPrompt, "{}", "*" & xExt), MsgBoxStyle.YesNo Or MsgBoxStyle.Question) <> MsgBoxResult.Yes Then Exit Sub
 
-        Dim xReg As Microsoft.Win32.RegistryKey
-
         Try
-            With Microsoft.Win32.Registry.ClassesRoot
-                If Array.IndexOf(.GetSubKeyNames(), xExt) <> -1 Then .DeleteSubKeyTree(xExt)
-                .CreateSubKey(xExt)
-                xReg = .OpenSubKey(xExt, True)
-                xReg.SetValue("", xClass, Microsoft.Win32.RegistryValueKind.String)
+            Using classesKey As Microsoft.Win32.RegistryKey = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Software\Classes")
+                If Array.IndexOf(classesKey.GetSubKeyNames(), xExt) <> -1 Then classesKey.DeleteSubKeyTree(xExt, False)
+                Using extKey As Microsoft.Win32.RegistryKey = classesKey.CreateSubKey(xExt)
+                    extKey.SetValue("", xClass, Microsoft.Win32.RegistryValueKind.String)
+                End Using
 
-                If Array.IndexOf(.GetSubKeyNames(), xClass) <> -1 Then .DeleteSubKeyTree(xClass)
-                .CreateSubKey(xClass)
-                xReg = .OpenSubKey(xClass, True)
-                xReg.SetValue("", xDescription, Microsoft.Win32.RegistryValueKind.String)
+                If Array.IndexOf(classesKey.GetSubKeyNames(), xClass) <> -1 Then classesKey.DeleteSubKeyTree(xClass, False)
+                Using clsKey As Microsoft.Win32.RegistryKey = classesKey.CreateSubKey(xClass)
+                    clsKey.SetValue("", xDescription, Microsoft.Win32.RegistryValueKind.String)
 
-                'Default Icon
-                xReg.CreateSubKey("DefaultIcon")
-                xReg = .OpenSubKey(xClass & "\DefaultIcon", True)
-                xReg.SetValue("", My.Application.Info.DirectoryPath & "\TypeBMS.ico", Microsoft.Win32.RegistryValueKind.String)
+                    Using iconKey As Microsoft.Win32.RegistryKey = clsKey.CreateSubKey("DefaultIcon")
+                        iconKey.SetValue("", My.Application.Info.DirectoryPath & "\TypeBMS.ico", Microsoft.Win32.RegistryValueKind.String)
+                    End Using
 
-                xReg = .OpenSubKey(xClass, True)
-                xReg.CreateSubKey("shell")
-                xReg = .OpenSubKey(xClass & "\shell", True)
-                xReg.SetValue("", "open")
+                    Using shellKey As Microsoft.Win32.RegistryKey = clsKey.CreateSubKey("shell")
+                        shellKey.SetValue("", "open")
 
-                xReg = .OpenSubKey(xClass & "\shell", True)
-                xReg.CreateSubKey("open\command")
-                xReg = .OpenSubKey(xClass & "\shell\open", True)
-                xReg.SetValue("", Strings.FileAssociation.Open)
-                xReg = .OpenSubKey(xClass & "\shell\open\command", True)
-                xReg.SetValue("", """" & Application.ExecutablePath & """ ""%1""")
+                        Using openKey As Microsoft.Win32.RegistryKey = shellKey.CreateSubKey("open")
+                            openKey.SetValue("", Strings.FileAssociation.Open)
+                            Using cmdKey As Microsoft.Win32.RegistryKey = openKey.CreateSubKey("command")
+                                cmdKey.SetValue("", """" & Application.ExecutablePath & """ ""%1""")
+                            End Using
+                        End Using
 
-                If Not isIBMSC Then
-                    xReg = .OpenSubKey(xClass & "\shell", True)
-                    xReg.CreateSubKey("preview\command")
-                    xReg = .OpenSubKey(xClass & "\shell\preview", True)
-                    xReg.SetValue("", Strings.FileAssociation.Preview)
-                    xReg = .OpenSubKey(xClass & "\shell\preview\command", True)
-                    xReg.SetValue("", """" & My.Application.Info.DirectoryPath & "\uBMplay.exe" & """ ""%1""")
+                        If Not isIBMSC Then
+                            Using prevKey As Microsoft.Win32.RegistryKey = shellKey.CreateSubKey("preview")
+                                prevKey.SetValue("", Strings.FileAssociation.Preview)
+                                Using cmdKey As Microsoft.Win32.RegistryKey = prevKey.CreateSubKey("command")
+                                    cmdKey.SetValue("", """" & My.Application.Info.DirectoryPath & "\uBMplay.exe" & """ ""%1""")
+                                End Using
+                            End Using
 
-                    xReg = .OpenSubKey(xClass & "\shell", True)
-                    xReg.CreateSubKey("viewcode\command")
-                    xReg = .OpenSubKey(xClass & "\shell\viewcode", True)
-                    xReg.SetValue("", Strings.FileAssociation.ViewCode)
-                    xReg = .OpenSubKey(xClass & "\shell\viewcode\command", True)
-                    xReg.SetValue("", Environment.SystemDirectory & "\notepad.exe %1")
-                End If
-            End With
+                            Using viewKey As Microsoft.Win32.RegistryKey = shellKey.CreateSubKey("viewcode")
+                                viewKey.SetValue("", Strings.FileAssociation.ViewCode)
+                                Using cmdKey As Microsoft.Win32.RegistryKey = viewKey.CreateSubKey("command")
+                                    cmdKey.SetValue("", """" & Environment.SystemDirectory & "\notepad.exe"" ""%1""")
+                                End Using
+                            End Using
+                        End If
+                    End Using
+                End Using
+            End Using
 
-            With Microsoft.Win32.Registry.CurrentUser
-                .CreateSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" & xExt)
-
-                xReg = .OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" & xExt, True)
-                'xReg.DeleteSubKey("UserChoice")
-                xReg.CreateSubKey("UserChoice")
-                xReg = .OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" & xExt & "\UserChoice", True)
-                xReg.SetValue("Progid", xClass)
-            End With
+            Using openWithKey As Microsoft.Win32.RegistryKey = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" & xExt & "\OpenWithProgids")
+                openWithKey.SetValue(xClass, New Byte() {}, Microsoft.Win32.RegistryValueKind.None)
+            End Using
 
         Catch ex As Exception
             MsgBox(Strings.Messages.FileAssociationError & vbCrLf & vbCrLf & ex.Message, MsgBoxStyle.Exclamation, Strings.Messages.Err)

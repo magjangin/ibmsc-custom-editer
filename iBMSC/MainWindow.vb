@@ -472,10 +472,7 @@ Public Class MainWindow
     End Function
 
     Public Function PrevCodeToReal(ByVal InitStr As String) As String
-        Dim xFileName As String = IIf(Not PathIsValid(FileName),
-                                        IIf(InitPath = "", My.Application.Info.DirectoryPath, InitPath),
-                                        ExcludeFileName(FileName)) _
-                                        & "\___TempBMS.bms"
+        Dim xFileName As String = CurrentTempBmsPath()
         Dim xMeasure As Integer = MeasureAtDisplacement(Math.Abs(PanelVScroll(PanelFocus)))
         Dim xS1 As String = Replace(InitStr, "<apppath>", My.Application.Info.DirectoryPath)
         Dim xS2 As String = Replace(xS1, "<measure>", xMeasure)
@@ -484,9 +481,11 @@ Public Class MainWindow
     End Function
 
     Private Function CurrentTempBmsPath() As String
-        Return IIf(Not PathIsValid(FileName),
-                  IIf(InitPath = "", My.Application.Info.DirectoryPath, InitPath),
-                  ExcludeFileName(FileName)) & "\___TempBMS.bms"
+        Dim preferredDir As String = CStr(IIf(Not PathIsValid(FileName),
+                                              IIf(InitPath = "", My.Application.Info.DirectoryPath, InitPath),
+                                              ExcludeFileName(FileName)))
+        Dim writableDir As String = ResolveWritableDirectory(preferredDir, "Temp")
+        Return Path.Combine(writableDir, "___TempBMS.bms")
     End Function
 
     Private Function PlayerNeedsStandardBms(ByVal playerPath As String) As Boolean
@@ -498,9 +497,13 @@ Public Class MainWindow
     End Function
 
     Private Sub StartPlayer(ByVal playerPath As String, ByVal playerArguments As String)
-        Dim xStartInfo As New ProcessStartInfo(playerPath, playerArguments)
-        xStartInfo.WorkingDirectory = ExcludeFileName(CurrentTempBmsPath())
-        System.Diagnostics.Process.Start(xStartInfo)
+        Try
+            Dim xStartInfo As New ProcessStartInfo(playerPath, playerArguments)
+            xStartInfo.WorkingDirectory = ExcludeFileName(CurrentTempBmsPath())
+            System.Diagnostics.Process.Start(xStartInfo)
+        Catch ex As Exception
+            MsgBox(ex.Message, MsgBoxStyle.Exclamation, Strings.Messages.Err)
+        End Try
     End Sub
 
     Private Sub SetFileName(ByVal xFileName As String)
@@ -819,10 +822,20 @@ Public Class MainWindow
 
         If pTempFileNames IsNot Nothing Then
             For Each xStr As String In pTempFileNames
-                IO.File.Delete(xStr)
+                If Not String.IsNullOrEmpty(xStr) Then
+                    Try
+                        If IO.File.Exists(xStr) Then IO.File.Delete(xStr)
+                    Catch
+                    End Try
+                End If
             Next
         End If
-        If PreviousAutoSavedFileName <> "" Then IO.File.Delete(PreviousAutoSavedFileName)
+        If PreviousAutoSavedFileName <> "" Then
+            Try
+                If IO.File.Exists(PreviousAutoSavedFileName) Then IO.File.Delete(PreviousAutoSavedFileName)
+            Catch
+            End Try
+        End If
     End Sub
 
     Private Sub Form1_FormClosing(ByVal sender As Object, ByVal e As System.Windows.Forms.FormClosingEventArgs) Handles Me.FormClosing
@@ -873,24 +886,30 @@ Public Class MainWindow
     End Sub
 
     Private Function FilterFileBySupported(ByVal xFile() As String, ByVal xFilter() As String) As String()
-        Dim xPath(-1) As String
+        Dim results As New List(Of String)()
+        If xFile Is Nothing Then Return results.ToArray()
+
         For xI1 As Integer = 0 To UBound(xFile)
-            If My.Computer.FileSystem.FileExists(xFile(xI1)) And Array.IndexOf(xFilter, Path.GetExtension(xFile(xI1))) <> -1 Then
-                ReDim Preserve xPath(UBound(xPath) + 1)
-                xPath(UBound(xPath)) = xFile(xI1)
+            Dim candidate As String = xFile(xI1)
+            If String.IsNullOrEmpty(candidate) Then Continue For
+
+            If My.Computer.FileSystem.FileExists(candidate) AndAlso Array.IndexOf(xFilter, LCase(Path.GetExtension(candidate))) <> -1 Then
+                results.Add(candidate)
             End If
 
-            If My.Computer.FileSystem.DirectoryExists(xFile(xI1)) Then
-                Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(xFile(xI1)).GetFiles()
-                For Each xStr As FileInfo In xFileNames
-                    If Array.IndexOf(xFilter, xStr.Extension) = -1 Then Continue For
-                    ReDim Preserve xPath(UBound(xPath) + 1)
-                    xPath(UBound(xPath)) = xStr.FullName
-                Next
+            If My.Computer.FileSystem.DirectoryExists(candidate) Then
+                Try
+                    Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(candidate).GetFiles()
+                    For Each xStr As FileInfo In xFileNames
+                        If Array.IndexOf(xFilter, LCase(xStr.Extension)) = -1 Then Continue For
+                        results.Add(xStr.FullName)
+                    Next
+                Catch
+                End Try
             End If
         Next
 
-        Return xPath
+        Return results.ToArray()
     End Function
 
     Private Sub InitializeNewBMS()
@@ -1136,42 +1155,51 @@ Public Class MainWindow
         POGridPart2.Visible = False
         POWaveFormPart2.Visible = False
 
-        If My.Computer.FileSystem.FileExists(My.Application.Info.DirectoryPath & "\iBMSC.Settings.xml") Then
-            LoadSettings(My.Application.Info.DirectoryPath & "\iBMSC.Settings.xml")
-            'Else
-            '---- Settings for first-time start-up ---------------------------------------------------------------------------
-            'Me.LoadLocale(My.Application.Info.DirectoryPath & "\Data\chs.Lang.xml")
-            '-----------------------------------------------------------------------------------------------------------------
+        Dim primarySettingsPath As String = My.Application.Info.DirectoryPath & "\iBMSC.Settings.xml"
+        Dim fallbackSettingsPath As String = Path.Combine(GetLocalUserDataDir(), "iBMSC.Settings.xml")
+        If My.Computer.FileSystem.FileExists(primarySettingsPath) Then
+            LoadSettings(primarySettingsPath)
+        ElseIf My.Computer.FileSystem.FileExists(fallbackSettingsPath) Then
+            LoadSettings(fallbackSettingsPath)
         End If
-        'On Error GoTo 0
         SetIsSaved(True)
 
         Dim xStr() As String = Environment.GetCommandLineArgs
-        'Dim xStr() As String = {Application.ExecutablePath, "C:\Users\User\Desktop\yang run xuan\SoFtwArES\Games\O2Mania\music\SHOOT!\shoot! -NM-.bms"}
 
         If xStr.Length = 2 Then
             ReadFile(xStr(1))
             If LCase(Path.GetExtension(xStr(1))) = ".ibmsc" AndAlso GetFileName(xStr(1)).StartsWith("AutoSave_", True, Nothing) Then GoTo 1000
         End If
 
-        'pIsSaved.Visible = Not IsSaved
         IsInitializing = False
 
         If Process.GetProcessesByName(Process.GetCurrentProcess.ProcessName).Length > 1 Then GoTo 1000
-        Dim xFiles() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(My.Application.Info.DirectoryPath).GetFiles("AutoSave_*.IBMSC")
-        If xFiles Is Nothing OrElse xFiles.Length = 0 Then GoTo 1000
+        Dim recoveredFiles As New List(Of FileInfo)()
+        Dim seenAutoSaves As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Dim autoSaveDirs() As String = {
+            My.Application.Info.DirectoryPath,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iBMSC", "AutoSave")
+        }
+        For Each scanDir As String In autoSaveDirs
+            If Directory.Exists(scanDir) Then
+                Try
+                    For Each fi As FileInfo In New DirectoryInfo(scanDir).GetFiles("AutoSave_*.IBMSC")
+                        If seenAutoSaves.Add(fi.FullName) Then recoveredFiles.Add(fi)
+                    Next
+                Catch
+                End Try
+            End If
+        Next
+        If recoveredFiles.Count = 0 Then GoTo 1000
 
-        'Me.TopMost = True
-        If MsgBox(Replace(Strings.Messages.RestoreAutosavedFile, "{}", xFiles.Length), MsgBoxStyle.YesNo Or MsgBoxStyle.MsgBoxSetForeground) = MsgBoxResult.Yes Then
-            For Each xF As FileInfo In xFiles
-                'MsgBox(xF.FullName)
+        If MsgBox(Replace(Strings.Messages.RestoreAutosavedFile, "{}", recoveredFiles.Count), MsgBoxStyle.YesNo Or MsgBoxStyle.MsgBoxSetForeground) = MsgBoxResult.Yes Then
+            For Each xF As FileInfo In recoveredFiles
                 System.Diagnostics.Process.Start(Application.ExecutablePath, """" & xF.FullName & """")
             Next
         End If
 
-        For Each xF As FileInfo In xFiles
-            ReDim Preserve pTempFileNames(UBound(pTempFileNames) + 1)
-            pTempFileNames(UBound(pTempFileNames)) = xF.FullName
+        For Each xF As FileInfo In recoveredFiles
+            AddTempFileList(xF.FullName)
         Next
 
 1000:
@@ -2038,8 +2066,14 @@ EndSearch:
         xArg = pArgs(CurrentPlayer)
     End Sub
 
+    Private Function EnsureValidCurrentPlayer() As Boolean
+        If pArgs Is Nothing OrElse pArgs.Length = 0 Then Return False
+        If CurrentPlayer < 0 OrElse CurrentPlayer > UBound(pArgs) Then CurrentPlayer = 0
+        Return True
+    End Function
+
     Private Sub TBPlay_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles TBPlay.Click, mnPlay.Click
-        'Dim xStr() As String = Split(pArgs(CurrentPlayer), vbCrLf)
+        If Not EnsureValidCurrentPlayer() Then Exit Sub
         Dim xArg As MainWindow.PlayerArguments = pArgs(CurrentPlayer)
 
         If Not File.Exists(PrevCodeToReal(xArg.Path)) Then
@@ -2061,7 +2095,7 @@ EndSearch:
     End Sub
 
     Private Sub TBPlayB_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles TBPlayB.Click, mnPlayB.Click
-        'Dim xStr() As String = Split(pArgs(CurrentPlayer), vbCrLf)
+        If Not EnsureValidCurrentPlayer() Then Exit Sub
         Dim xArg As MainWindow.PlayerArguments = pArgs(CurrentPlayer)
 
         If Not File.Exists(PrevCodeToReal(xArg.Path)) Then
@@ -2083,7 +2117,7 @@ EndSearch:
     End Sub
 
     Private Sub TBStop_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles TBStop.Click, mnStop.Click
-        'Dim xStr() As String = Split(pArgs(CurrentPlayer), vbCrLf)
+        If Not EnsureValidCurrentPlayer() Then Exit Sub
         Dim xArg As MainWindow.PlayerArguments = pArgs(CurrentPlayer)
 
         If Not File.Exists(PrevCodeToReal(xArg.Path)) Then
@@ -2895,8 +2929,15 @@ StartCount:     If Not NTInput Then
             End Try
         Next
 
-        If Not Directory.Exists(My.Application.Info.DirectoryPath & "\Data") Then My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\Data")
-        Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(My.Application.Info.DirectoryPath & "\Data").GetFiles("*.Lang.xml")
+        Dim dataDir As String = My.Application.Info.DirectoryPath & "\Data"
+        If Not Directory.Exists(dataDir) Then
+            Try
+                My.Computer.FileSystem.CreateDirectory(dataDir)
+            Catch
+                Exit Sub
+            End Try
+        End If
+        Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(dataDir).GetFiles("*.Lang.xml")
 
         For Each xStr As FileInfo In xFileNames
             LoadLocaleXML(xStr)
@@ -2983,8 +3024,13 @@ StartCount:     If Not NTInput Then
                 FirstClickDisabled = .cMClickFocus.Checked
                 ClickStopPreview = .cMStopPreview.Checked
             End With
-            If AutoSaveInterval Then AutoSaveTimer.Interval = AutoSaveInterval
-            AutoSaveTimer.Enabled = AutoSaveInterval
+            If AutoSaveInterval > 0 Then
+                AutoSaveTimer.Interval = AutoSaveInterval
+                AutoSaveTimer.Enabled = True
+            Else
+                AutoSaveInterval = 0
+                AutoSaveTimer.Enabled = False
+            End If
         End If
     End Sub
 
@@ -3562,11 +3608,7 @@ Jump2:
     End Sub
 
     Private Sub TBThemeDef_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles TBThemeDef.Click
-        Dim xTempFileName As String = My.Application.Info.DirectoryPath & "\____TempFile.Theme.xml"
-        My.Computer.FileSystem.WriteAllText(xTempFileName, My.Resources.O2Mania_Theme, False, System.Text.Encoding.Unicode)
-        LoadSettings(xTempFileName)
-        System.IO.File.Delete(xTempFileName)
-
+        LoadSettingsXmlContent(My.Resources.O2Mania_Theme)
         RefreshPanelAll()
     End Sub
 
@@ -3590,8 +3632,15 @@ Jump2:
             End Try
         Next
 
-        If Not Directory.Exists(My.Application.Info.DirectoryPath & "\Data") Then My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\Data")
-        Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(My.Application.Info.DirectoryPath & "\Data").GetFiles("*.Theme.xml")
+        Dim dataDir As String = My.Application.Info.DirectoryPath & "\Data"
+        If Not Directory.Exists(dataDir) Then
+            Try
+                My.Computer.FileSystem.CreateDirectory(dataDir)
+            Catch
+                Exit Sub
+            End Try
+        End If
+        Dim xFileNames() As FileInfo = My.Computer.FileSystem.GetDirectoryInfo(dataDir).GetFiles("*.Theme.xml")
         For Each xStr As FileInfo In xFileNames
             cmnTheme.Items.Add(xStr.Name, Nothing, AddressOf LoadTheme)
         Next
@@ -3668,17 +3717,23 @@ Jump2:
 
     Private Sub AutoSaveTimer_Tick(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles AutoSaveTimer.Tick
         Dim xTime As Date = Now
-        Dim xFileName As String
-        With xTime
-            xFileName = My.Application.Info.DirectoryPath & "\AutoSave_" &
-                              .Year & "_" & .Month & "_" & .Day & "_" & .Hour & "_" & .Minute & "_" & .Second & "_" & .Millisecond & ".IBMSC"
-        End With
-        'My.Computer.FileSystem.WriteAllText(xFileName, SaveiBMSC, False, System.Text.Encoding.Unicode)
-        SaveiBMSC(xFileName)
+        Dim autoSaveDir As String = ResolveWritableDirectory(My.Application.Info.DirectoryPath, "AutoSave")
+        Dim fileBase As String = String.Format("AutoSave_{0}_{1}_{2}_{3}_{4}_{5}_{6}.IBMSC",
+                                               xTime.Year, xTime.Month, xTime.Day,
+                                               xTime.Hour, xTime.Minute, xTime.Second, xTime.Millisecond)
+        Dim xFileName As String = Path.Combine(autoSaveDir, fileBase)
+        Try
+            SaveiBMSC(xFileName)
+        Catch
+            Exit Sub
+        End Try
 
-        On Error Resume Next
-        If PreviousAutoSavedFileName <> "" Then IO.File.Delete(PreviousAutoSavedFileName)
-        On Error GoTo 0
+        If PreviousAutoSavedFileName <> "" Then
+            Try
+                If IO.File.Exists(PreviousAutoSavedFileName) Then IO.File.Delete(PreviousAutoSavedFileName)
+            Catch
+            End Try
+        End If
 
         PreviousAutoSavedFileName = xFileName
     End Sub
@@ -4433,15 +4488,37 @@ case2:              Dim xI0 As Integer
     End Sub
 
     Private Sub mnGotoMeasure_Click(sender As Object, e As EventArgs) Handles mnGotoMeasure.Click
-        Dim s = InputBox(Strings.Messages.PromptEnterMeasure, "Enter Measure")
+        Dim s = InputBox(Strings.Messages.PromptEnterMeasure, mnGotoMeasure.Text.Replace("&", ""))
 
         Dim i As Integer
         If Int32.TryParse(s, i) Then
-            If i < 0 Or i > 999 Then
+            If i < 0 OrElse i > 999 Then
                 Exit Sub
             End If
 
-            PanelVScroll(PanelFocus) = -MeasureBottom(i)
+            Dim targetScroll As Integer = -CInt(Math.Round(MeasureBottom(i)))
+            Dim maxNegScroll As Integer = -CInt(Math.Round(GetMaxVPosition()))
+            If targetScroll < maxNegScroll Then targetScroll = maxNegScroll
+            If targetScroll > 0 Then targetScroll = 0
+
+            If targetScroll < MainPanelScroll.Minimum Then
+                Dim expandedMin As Integer = Math.Max(maxNegScroll, targetScroll - 192)
+                MainPanelScroll.Minimum = expandedMin
+                LeftPanelScroll.Minimum = expandedMin
+                RightPanelScroll.Minimum = expandedMin
+            End If
+
+            Dim activeScroll As VScrollBar = MainPanelScroll
+            Select Case PanelFocus
+                Case 0 : activeScroll = LeftPanelScroll
+                Case 1 : activeScroll = MainPanelScroll
+                Case 2 : activeScroll = RightPanelScroll
+            End Select
+
+            activeScroll.Value = targetScroll
+            PanelVScroll(PanelFocus) = targetScroll
+            RefreshPanelAll()
+            POStatusRefresh()
         End If
     End Sub
 End Class

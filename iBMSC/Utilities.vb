@@ -105,11 +105,57 @@ Namespace Editor
             Return (xI >= 30 And xI < 50) Or (xI >= 70 And xI < 90)
         End Function
 
+        Public Function ResolveEncoding(ByVal preferredCodePage As Integer, Optional ByVal fallbackCodePage As Integer = 0) As System.Text.Encoding
+            Try
+                Return System.Text.Encoding.GetEncoding(preferredCodePage)
+            Catch
+            End Try
+            If fallbackCodePage > 0 Then
+                Try
+                    Return System.Text.Encoding.GetEncoding(fallbackCodePage)
+                Catch
+                End Try
+            End If
+            Return System.Text.Encoding.UTF8
+        End Function
+
+        Public Function GetLocalUserDataDir(Optional ByVal subFolder As String = "") As String
+            Dim baseDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iBMSC")
+            If Not String.IsNullOrEmpty(subFolder) Then
+                baseDir = Path.Combine(baseDir, subFolder)
+            End If
+            Try
+                If Not Directory.Exists(baseDir) Then Directory.CreateDirectory(baseDir)
+            Catch
+                baseDir = Path.GetTempPath()
+            End Try
+            Return baseDir
+        End Function
+
+        Public Function IsDirectoryWritable(ByVal dirPath As String) As Boolean
+            If String.IsNullOrWhiteSpace(dirPath) OrElse Not Directory.Exists(dirPath) Then Return False
+            Dim probePath As String = Path.Combine(dirPath, ".ibmsc_write_probe_" & Guid.NewGuid().ToString("N") & ".tmp")
+            Try
+                Using fs As New FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)
+                End Using
+                Return True
+            Catch
+                Return False
+            End Try
+        End Function
+
+        Public Function ResolveWritableDirectory(ByVal preferredDir As String, Optional ByVal fallbackSubFolder As String = "") As String
+            If IsDirectoryWritable(preferredDir) Then Return preferredDir
+            Return GetLocalUserDataDir(fallbackSubFolder)
+        End Function
+
         Public Function RandomFileName(ByVal extWithDot As String) As String
+            Dim tempDir As String = Path.GetTempPath()
+            Dim candidate As String
             Do
-                Randomize()
-                RandomFileName = Now.Ticks & Mid(Rnd(), 3) & extWithDot
-            Loop While File.Exists(RandomFileName) Or Directory.Exists(RandomFileName)
+                candidate = Path.Combine(tempDir, "iBMSC_" & Guid.NewGuid().ToString("N") & extWithDot)
+            Loop While File.Exists(candidate) OrElse Directory.Exists(candidate)
+            Return candidate
         End Function
 
         ''' <param name="xH">Hue (0-359)</param>

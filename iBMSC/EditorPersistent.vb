@@ -42,152 +42,177 @@ Partial Public Class MainWindow
     End Sub
 
     Private Sub SaveSettings(ByVal Path As String, ByVal ThemeOnly As Boolean)
-        Dim w As New XmlTextWriter(Path, System.Text.Encoding.Unicode)
-        With w
-            .WriteStartDocument()
-            .Formatting = Formatting.Indented
-            .Indentation = 4
+        Dim targetPath As String = Path
+        If Not ThemeOnly Then
+            Dim dir As String = System.IO.Path.GetDirectoryName(Path)
+            If Not IsDirectoryWritable(dir) Then
+                targetPath = System.IO.Path.Combine(GetLocalUserDataDir(), System.IO.Path.GetFileName(Path))
+            End If
+        End If
 
-            .WriteStartElement("iBMSC")
-            .WriteAttributeString("Major", My.Application.Info.Version.Major)
-            .WriteAttributeString("Minor", My.Application.Info.Version.Minor)
-            .WriteAttributeString("Build", My.Application.Info.Version.Build)
+        Try
+            WriteSettingsXmlToFile(targetPath, ThemeOnly)
+        Catch ex As UnauthorizedAccessException When Not ThemeOnly
+            Dim fallbackPath As String = System.IO.Path.Combine(GetLocalUserDataDir(), System.IO.Path.GetFileName(Path))
+            Try
+                WriteSettingsXmlToFile(fallbackPath, ThemeOnly)
+            Catch
+            End Try
+        Catch ex As IOException When Not ThemeOnly
+            Dim fallbackPath As String = System.IO.Path.Combine(GetLocalUserDataDir(), System.IO.Path.GetFileName(Path))
+            Try
+                WriteSettingsXmlToFile(fallbackPath, ThemeOnly)
+            Catch
+            End Try
+        End Try
+    End Sub
 
-            If ThemeOnly Then GoTo 5000
+    Private Sub WriteSettingsXmlToFile(ByVal Path As String, ByVal ThemeOnly As Boolean)
+        Using fs As New FileStream(Path, FileMode.Create, FileAccess.Write, FileShare.Read),
+              w As New XmlTextWriter(fs, System.Text.Encoding.Unicode)
+            With w
+                .WriteStartDocument()
+                .Formatting = Formatting.Indented
+                .Indentation = 4
 
-            .WriteStartElement("Form")
-            .WriteAttributeString("WindowState", IIf(isFullScreen, previousWindowState, Me.WindowState))
-            .WriteAttributeString("Width", IIf(isFullScreen, previousWindowPosition.Width, Me.Width))
-            .WriteAttributeString("Height", IIf(isFullScreen, previousWindowPosition.Height, Me.Height))
-            .WriteAttributeString("Top", IIf(isFullScreen, previousWindowPosition.Top, Me.Top))
-            .WriteAttributeString("Left", IIf(isFullScreen, previousWindowPosition.Left, Me.Left))
-            .WriteEndElement()
+                .WriteStartElement("iBMSC")
+                .WriteAttributeString("Major", My.Application.Info.Version.Major)
+                .WriteAttributeString("Minor", My.Application.Info.Version.Minor)
+                .WriteAttributeString("Build", My.Application.Info.Version.Build)
 
-            .WriteStartElement("Recent")
-            .WriteAttributeString("Recent0", Recent(0))
-            .WriteAttributeString("Recent1", Recent(1))
-            .WriteAttributeString("Recent2", Recent(2))
-            .WriteAttributeString("Recent3", Recent(3))
-            .WriteAttributeString("Recent4", Recent(4))
-            .WriteEndElement()
+                If ThemeOnly Then GoTo 5000
 
-            .WriteStartElement("Edit")
-            .WriteAttributeString("NTInput", NTInput)
-            .WriteAttributeString("Language", DispLang)
-            '.WriteAttributeString("SortingMethod", SortingMethod)
-            .WriteAttributeString("ErrorCheck", ErrorCheck)
-            .WriteAttributeString("AutoFocusMouseEnter", AutoFocusMouseEnter)
-            .WriteAttributeString("FirstClickDisabled", FirstClickDisabled)
-            .WriteAttributeString("ShowFileName", ShowFileName)
-            .WriteAttributeString("MiddleButtonMoveMethod", MiddleButtonMoveMethod)
-            .WriteAttributeString("AutoSaveInterval", AutoSaveInterval)
-            .WriteAttributeString("PreviewOnClick", PreviewOnClick)
-            '.WriteAttributeString("PreviewErrorCheck", PreviewErrorCheck)
-            .WriteAttributeString("ClickStopPreview", ClickStopPreview)
-            .WriteEndElement()
+                .WriteStartElement("Form")
+                .WriteAttributeString("WindowState", IIf(isFullScreen, previousWindowState, Me.WindowState))
+                .WriteAttributeString("Width", IIf(isFullScreen, previousWindowPosition.Width, Me.Width))
+                .WriteAttributeString("Height", IIf(isFullScreen, previousWindowPosition.Height, Me.Height))
+                .WriteAttributeString("Top", IIf(isFullScreen, previousWindowPosition.Top, Me.Top))
+                .WriteAttributeString("Left", IIf(isFullScreen, previousWindowPosition.Left, Me.Left))
+                .WriteEndElement()
 
-            .WriteStartElement("Save")
-            .WriteAttributeString("TextEncoding", EncodingToString(TextEncoding))
-            .WriteAttributeString("BMSGridLimit", BMSGridLimit)
-            .WriteAttributeString("BeepWhileSaved", BeepWhileSaved)
-            .WriteAttributeString("BPMx1296", BPMx1296)
-            .WriteAttributeString("STOPx1296", STOPx1296)
-            .WriteEndElement()
+                .WriteStartElement("Recent")
+                .WriteAttributeString("Recent0", Recent(0))
+                .WriteAttributeString("Recent1", Recent(1))
+                .WriteAttributeString("Recent2", Recent(2))
+                .WriteAttributeString("Recent3", Recent(3))
+                .WriteAttributeString("Recent4", Recent(4))
+                .WriteEndElement()
 
-            .WriteStartElement("WAV")
-            .WriteAttributeString("WAVMultiSelect", WAVMultiSelect)
-            .WriteAttributeString("WAVChangeLabel", WAVChangeLabel)
-            .WriteAttributeString("BeatChangeMode", BeatChangeMode)
-            .WriteEndElement()
+                .WriteStartElement("Edit")
+                .WriteAttributeString("NTInput", NTInput)
+                .WriteAttributeString("Language", DispLang)
+                .WriteAttributeString("ErrorCheck", ErrorCheck)
+                .WriteAttributeString("AutoFocusMouseEnter", AutoFocusMouseEnter)
+                .WriteAttributeString("FirstClickDisabled", FirstClickDisabled)
+                .WriteAttributeString("ShowFileName", ShowFileName)
+                .WriteAttributeString("MiddleButtonMoveMethod", MiddleButtonMoveMethod)
+                .WriteAttributeString("AutoSaveInterval", AutoSaveInterval)
+                .WriteAttributeString("PreviewOnClick", PreviewOnClick)
+                .WriteAttributeString("ClickStopPreview", ClickStopPreview)
+                .WriteEndElement()
 
-            .WriteStartElement("ShowHide")
-            .WriteAttributeString("showMenu", mnSMenu.Checked)
-            .WriteAttributeString("showTB", mnSTB.Checked)
-            .WriteAttributeString("showOpPanel", mnSOP.Checked)
-            .WriteAttributeString("showStatus", mnSStatus.Checked)
-            .WriteAttributeString("showLSplit", mnSLSplitter.Checked)
-            .WriteAttributeString("showRSplit", mnSRSplitter.Checked)
-            .WriteEndElement()
+                .WriteStartElement("Save")
+                .WriteAttributeString("TextEncoding", EncodingToString(TextEncoding))
+                .WriteAttributeString("BMSGridLimit", BMSGridLimit)
+                .WriteAttributeString("BeepWhileSaved", BeepWhileSaved)
+                .WriteAttributeString("BPMx1296", BPMx1296)
+                .WriteAttributeString("STOPx1296", STOPx1296)
+                .WriteEndElement()
 
-            .WriteStartElement("Grid")
-            .WriteAttributeString("gSnap", gSnap)
-            .WriteAttributeString("gWheel", gWheel)
-            .WriteAttributeString("gPgUpDn", gPgUpDn)
-            .WriteAttributeString("gShow", gShowGrid)
-            .WriteAttributeString("gShowS", gShowSubGrid)
-            .WriteAttributeString("gShowBG", gShowBG)
-            .WriteAttributeString("gShowM", gShowMeasureNumber)
-            .WriteAttributeString("gShowV", gShowVerticalLine)
-            .WriteAttributeString("gShowMB", gShowMeasureBar)
-            .WriteAttributeString("gShowC", gShowC)
-            .WriteAttributeString("gBPM", gBPM)
-            .WriteAttributeString("gSTOP", gSTOP)
-            .WriteAttributeString("gSCROLL", gSCROLL)
-            .WriteAttributeString("gBLP", gDisplayBGAColumn)
-            .WriteAttributeString("gP2", CHPlayer.SelectedIndex)
-            .WriteAttributeString("gCol", CGB.Value)
-            .WriteAttributeString("gDivide", gDivide)
-            .WriteAttributeString("gSub", gSub)
-            .WriteAttributeString("gSlash", gSlash)
-            .WriteAttributeString("gxHeight", gxHeight)
-            .WriteAttributeString("gxWidth", gxWidth)
-            .WriteEndElement()
+                .WriteStartElement("WAV")
+                .WriteAttributeString("WAVMultiSelect", WAVMultiSelect)
+                .WriteAttributeString("WAVChangeLabel", WAVChangeLabel)
+                .WriteAttributeString("BeatChangeMode", BeatChangeMode)
+                .WriteEndElement()
 
-            .WriteStartElement("WaveForm")
-            .WriteAttributeString("wLock", wLock)
-            .WriteAttributeString("wPosition", wPosition)
-            .WriteAttributeString("wLeft", wLeft)
-            .WriteAttributeString("wWidth", wWidth)
-            .WriteAttributeString("wPrecision", wPrecision)
-            .WriteEndElement()
+                .WriteStartElement("ShowHide")
+                .WriteAttributeString("showMenu", mnSMenu.Checked)
+                .WriteAttributeString("showTB", mnSTB.Checked)
+                .WriteAttributeString("showOpPanel", mnSOP.Checked)
+                .WriteAttributeString("showStatus", mnSStatus.Checked)
+                .WriteAttributeString("showLSplit", mnSLSplitter.Checked)
+                .WriteAttributeString("showRSplit", mnSRSplitter.Checked)
+                .WriteEndElement()
 
-            .WriteStartElement("Player")
-            .WriteAttributeString("Count", pArgs.Length)
-            .WriteAttributeString("CurrentPlayer", CurrentPlayer)
-            For i As Integer = 0 To UBound(pArgs)
-                XMLWritePlayerArguments(w, i) : Next
-            .WriteEndElement()
+                .WriteStartElement("Grid")
+                .WriteAttributeString("gSnap", gSnap)
+                .WriteAttributeString("gWheel", gWheel)
+                .WriteAttributeString("gPgUpDn", gPgUpDn)
+                .WriteAttributeString("gShow", gShowGrid)
+                .WriteAttributeString("gShowS", gShowSubGrid)
+                .WriteAttributeString("gShowBG", gShowBG)
+                .WriteAttributeString("gShowM", gShowMeasureNumber)
+                .WriteAttributeString("gShowV", gShowVerticalLine)
+                .WriteAttributeString("gShowMB", gShowMeasureBar)
+                .WriteAttributeString("gShowC", gShowC)
+                .WriteAttributeString("gBPM", gBPM)
+                .WriteAttributeString("gSTOP", gSTOP)
+                .WriteAttributeString("gSCROLL", gSCROLL)
+                .WriteAttributeString("gBLP", gDisplayBGAColumn)
+                .WriteAttributeString("gP2", CHPlayer.SelectedIndex)
+                .WriteAttributeString("gCol", CGB.Value)
+                .WriteAttributeString("gDivide", gDivide)
+                .WriteAttributeString("gSub", gSub)
+                .WriteAttributeString("gSlash", gSlash)
+                .WriteAttributeString("gxHeight", gxHeight)
+                .WriteAttributeString("gxWidth", gxWidth)
+                .WriteEndElement()
 
-5000:       .WriteStartElement("Columns")
-            '.WriteAttributeString("Count", col.Length)
-            For i As Integer = 0 To UBound(column)
-                XMLWriteColumn(w, i) : Next
-            .WriteEndElement()
+                .WriteStartElement("WaveForm")
+                .WriteAttributeString("wLock", wLock)
+                .WriteAttributeString("wPosition", wPosition)
+                .WriteAttributeString("wLeft", wLeft)
+                .WriteAttributeString("wWidth", wWidth)
+                .WriteAttributeString("wPrecision", wPrecision)
+                .WriteEndElement()
 
-            .WriteStartElement("VisualSettings")
-            XMLWriteValue(w, "ColumnTitle", vo.ColumnTitle.Color.ToArgb)
-            XMLWriteFont(w, "ColumnTitleFont", vo.ColumnTitleFont)
-            XMLWriteValue(w, "Bg", vo.Bg.Color.ToArgb)
-            XMLWriteValue(w, "Grid", vo.pGrid.Color.ToArgb)
-            XMLWriteValue(w, "Sub", vo.pSub.Color.ToArgb)
-            XMLWriteValue(w, "VLine", vo.pVLine.Color.ToArgb)
-            XMLWriteValue(w, "MLine", vo.pMLine.Color.ToArgb)
-            XMLWriteValue(w, "BGMWav", vo.pBGMWav.Color.ToArgb)
-            XMLWriteValue(w, "SelBox", vo.SelBox.Color.ToArgb)
-            XMLWriteValue(w, "TSCursor", vo.PECursor.Color.ToArgb)
-            XMLWriteValue(w, "TSHalf", vo.PEHalf.Color.ToArgb)
-            XMLWriteValue(w, "TSDeltaMouseOver", vo.PEDeltaMouseOver)
-            XMLWriteValue(w, "TSMouseOver", vo.PEMouseOver.Color.ToArgb)
-            XMLWriteValue(w, "TSSel", vo.PESel.Color.ToArgb)
-            XMLWriteValue(w, "TSBPM", vo.PEBPM.Color.ToArgb)
-            XMLWriteFont(w, "TSBPMFont", vo.PEBPMFont)
-            XMLWriteValue(w, "MiddleDeltaRelease", vo.MiddleDeltaRelease)
-            XMLWriteValue(w, "kHeight", vo.kHeight)
-            XMLWriteFont(w, "kFont", vo.kFont)
-            XMLWriteFont(w, "kMFont", vo.kMFont)
-            XMLWriteValue(w, "kLabelVShift", vo.kLabelVShift)
-            XMLWriteValue(w, "kLabelHShift", vo.kLabelHShift)
-            XMLWriteValue(w, "kLabelHShiftL", vo.kLabelHShiftL)
-            XMLWriteValue(w, "kMouseOver", vo.kMouseOver.Color.ToArgb)
-            XMLWriteValue(w, "kMouseOverE", vo.kMouseOverE.Color.ToArgb)
-            XMLWriteValue(w, "kSelected", vo.kSelected.Color.ToArgb)
-            XMLWriteValue(w, "kOpacity", vo.kOpacity)
-            .WriteEndElement()
+                .WriteStartElement("Player")
+                .WriteAttributeString("Count", pArgs.Length)
+                .WriteAttributeString("CurrentPlayer", CurrentPlayer)
+                For i As Integer = 0 To UBound(pArgs)
+                    XMLWritePlayerArguments(w, i) : Next
+                .WriteEndElement()
 
-            .WriteEndElement()
-            .WriteEndDocument()
-            .Close()
-        End With
+5000:           .WriteStartElement("Columns")
+                For i As Integer = 0 To UBound(column)
+                    XMLWriteColumn(w, i) : Next
+                .WriteEndElement()
+
+                .WriteStartElement("VisualSettings")
+                XMLWriteValue(w, "ColumnTitle", vo.ColumnTitle.Color.ToArgb)
+                XMLWriteFont(w, "ColumnTitleFont", vo.ColumnTitleFont)
+                XMLWriteValue(w, "Bg", vo.Bg.Color.ToArgb)
+                XMLWriteValue(w, "Grid", vo.pGrid.Color.ToArgb)
+                XMLWriteValue(w, "Sub", vo.pSub.Color.ToArgb)
+                XMLWriteValue(w, "VLine", vo.pVLine.Color.ToArgb)
+                XMLWriteValue(w, "MLine", vo.pMLine.Color.ToArgb)
+                XMLWriteValue(w, "BGMWav", vo.pBGMWav.Color.ToArgb)
+                XMLWriteValue(w, "SelBox", vo.SelBox.Color.ToArgb)
+                XMLWriteValue(w, "TSCursor", vo.PECursor.Color.ToArgb)
+                XMLWriteValue(w, "TSHalf", vo.PEHalf.Color.ToArgb)
+                XMLWriteValue(w, "TSDeltaMouseOver", vo.PEDeltaMouseOver)
+                XMLWriteValue(w, "TSMouseOver", vo.PEMouseOver.Color.ToArgb)
+                XMLWriteValue(w, "TSSel", vo.PESel.Color.ToArgb)
+                XMLWriteValue(w, "TSBPM", vo.PEBPM.Color.ToArgb)
+                XMLWriteFont(w, "TSBPMFont", vo.PEBPMFont)
+                XMLWriteValue(w, "MiddleDeltaRelease", vo.MiddleDeltaRelease)
+                XMLWriteValue(w, "kHeight", vo.kHeight)
+                XMLWriteFont(w, "kFont", vo.kFont)
+                XMLWriteFont(w, "kMFont", vo.kMFont)
+                XMLWriteValue(w, "kLabelVShift", vo.kLabelVShift)
+                XMLWriteValue(w, "kLabelHShift", vo.kLabelHShift)
+                XMLWriteValue(w, "kLabelHShiftL", vo.kLabelHShiftL)
+                XMLWriteValue(w, "kMouseOver", vo.kMouseOver.Color.ToArgb)
+                XMLWriteValue(w, "kMouseOverE", vo.kMouseOverE.Color.ToArgb)
+                XMLWriteValue(w, "kSelected", vo.kSelected.Color.ToArgb)
+                XMLWriteValue(w, "kOpacity", vo.kOpacity)
+                .WriteEndElement()
+
+                .WriteEndElement()
+                .WriteEndDocument()
+                .Flush()
+            End With
+        End Using
     End Sub
 
     Private Sub XMLLoadElementValue(ByVal n As XmlElement, ByRef v As Integer)
@@ -207,12 +232,26 @@ Partial Public Class MainWindow
         If n Is Nothing Then Exit Sub
 
         Dim xName As String = Me.Font.FontFamily.Name
-        Dim xSize As Integer = Me.Font.Size
-        Dim xStyle As Integer = Me.Font.Style
+        Dim xSize As Single = Me.Font.Size
+        Dim xStyle As Integer = CInt(Me.Font.Style)
         XMLLoadAttribute(n.GetAttribute("Name"), xName)
         XMLLoadAttribute(n.GetAttribute("Size"), xSize)
         XMLLoadAttribute(n.GetAttribute("Style"), xStyle)
-        v = New Font(xName, xSize, CType(xStyle, System.Drawing.FontStyle))
+        If xSize <= 0.0F Then xSize = Me.Font.Size
+
+        Try
+            v = New Font(xName, xSize, CType(xStyle, System.Drawing.FontStyle))
+        Catch
+            Try
+                v = New Font(xName, xSize, FontStyle.Regular)
+            Catch
+                Try
+                    v = New Font(xName, xSize, FontStyle.Bold)
+                Catch
+                    v = Me.Font
+                End Try
+            End Try
+        End Try
     End Sub
 
     Private Sub XMLLoadPlayer(ByVal n As XmlElement)
@@ -226,24 +265,23 @@ Partial Public Class MainWindow
         XMLLoadAttribute(n.GetAttribute("Stop"), pArgs(i).aStop)
     End Sub
 
-    Private Sub XMLLoadColumn(ByVal n As XmlElement)
+    Private Sub XMLLoadColumn(ByVal n As XmlElement, Optional ByVal legacyPreScrollLayout As Boolean = False)
         Dim i As Integer = -1
         XMLLoadAttribute(n.GetAttribute("Index"), i)
+        If legacyPreScrollLayout AndAlso i >= 1 Then
+            i += 1
+        End If
         If i < 0 Or i > UBound(column) Then Exit Sub
 
         With column(i)
-            'XMLLoadAttribute(n.GetAttribute("Left"), .Left)
             XMLLoadAttribute(n.GetAttribute("Width"), .Width)
+            If .Width < 0 Then .Width = 0
             XMLLoadAttribute(n.GetAttribute("Title"), .Title)
-            'XMLLoadAttribute(n.GetAttribute("Text"), .Text)
             Dim Display As Boolean
             Dim attr = n.GetAttribute("Display")
             XMLLoadAttribute(attr, Display)
             .isVisible = IIf(String.IsNullOrEmpty(attr), .isVisible, Display)
 
-            'XMLLoadAttribute(n.GetAttribute("isNumeric"), .isNumeric)
-            'XMLLoadAttribute(n.GetAttribute("Visible"), .Visible)
-            'XMLLoadAttribute(n.GetAttribute("Identifier"), .Identifier)
             XMLLoadAttribute(n.GetAttribute("NoteColor"), .cNote)
             .setNoteColor(.cNote)
             XMLLoadAttribute(n.GetAttribute("TextColor"), .cText)
@@ -252,53 +290,104 @@ Partial Public Class MainWindow
             XMLLoadAttribute(n.GetAttribute("LongTextColor"), .cLText)
             XMLLoadAttribute(n.GetAttribute("BG"), .cBG)
         End With
+
+        If legacyPreScrollLayout AndAlso i = niBPM Then
+            With column(niSCROLL)
+                .Width = column(niBPM).Width
+                .setNoteColor(column(niBPM).cNote)
+                .cText = column(niBPM).cText
+                .setLNoteColor(column(niBPM).cLNote)
+                .cLText = column(niBPM).cLText
+                .cBG = column(niBPM).cBG
+            End With
+        End If
+    End Sub
+
+    Private Sub LoadSettingsXmlContent(ByVal xmlContent As String)
+        If String.IsNullOrWhiteSpace(xmlContent) Then Return
+        Try
+            Dim doc As New XmlDocument()
+            doc.LoadXml(xmlContent)
+            LoadSettingsDocument(doc)
+        Catch ex As Exception
+        End Try
     End Sub
 
     Private Sub LoadSettings(ByVal Path As String)
         If Not My.Computer.FileSystem.FileExists(Path) Then Return
 
-        'Dim xTempFileName As String = ""
-        'Do
-        'Try
-        'xTempFileName = Me.RandomFileName(".xml")
-        'File.Copy(Path, xTempFileName)
-        'Catch
-        'Continue Do
-        'End Try
-        'Exit Do
-        'Loop
-        Dim Doc As New XmlDocument
-        Dim FileStream As New IO.FileStream(Path, FileMode.Open, FileAccess.Read)
-        Doc.Load(FileStream)
+        Dim Doc As New XmlDocument()
+        Try
+            Using fs As New IO.FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
+                Doc.Load(fs)
+            End Using
+            LoadSettingsDocument(Doc)
+        Catch ex As Exception
+            UpdateColumnsX()
+        End Try
+    End Sub
 
+    Private Sub EnsureWindowVisibleOnScreens(ByVal desiredLeft As Integer, ByVal desiredTop As Integer, ByVal desiredWidth As Integer, ByVal desiredHeight As Integer)
+        Dim clampedW As Integer = Math.Max(480, desiredWidth)
+        Dim clampedH As Integer = Math.Max(360, desiredHeight)
+        Dim candidate As New Rectangle(desiredLeft, desiredTop, clampedW, clampedH)
+
+        Dim visibleOnAnyScreen As Boolean = False
+        For Each scr As Screen In Screen.AllScreens
+            Dim inter As Rectangle = Rectangle.Intersect(scr.WorkingArea, candidate)
+            If inter.Width >= 64 AndAlso inter.Height >= 32 Then
+                visibleOnAnyScreen = True
+                Exit For
+            End If
+        Next
+
+        If visibleOnAnyScreen Then
+            Me.Width = clampedW
+            Me.Height = clampedH
+            Me.Left = desiredLeft
+            Me.Top = desiredTop
+        Else
+            Dim workArea As Rectangle = Screen.PrimaryScreen.WorkingArea
+            Me.Width = Math.Min(clampedW, workArea.Width)
+            Me.Height = Math.Min(clampedH, workArea.Height)
+            Me.Left = workArea.Left + Math.Max(0, (workArea.Width - Me.Width) \ 2)
+            Me.Top = workArea.Top + Math.Max(0, (workArea.Height - Me.Height) \ 2)
+        End If
+    End Sub
+
+    Private Sub LoadSettingsDocument(ByVal Doc As XmlDocument)
         Dim Root As XmlElement = Doc.Item("iBMSC")
-        If Root Is Nothing Then GoTo EndOfSub
+        If Root Is Nothing Then
+            UpdateColumnsX()
+            Return
+        End If
 
         'version
         Dim Major As Integer = My.Application.Info.Version.Major
         Dim Minor As Integer = My.Application.Info.Version.Minor
         Dim Build As Integer = My.Application.Info.Version.Build
-        Try
-            Dim xMajor As Integer = Val(Root.Attributes("Major").Value)
-            Dim xMinor As Integer = Val(Root.Attributes("Minor").Value)
-            Dim xBuild As Integer = Val(Root.Attributes("Build").Value)
-            Major = xMajor
-            Minor = xMinor
-            Build = xBuild
-        Catch ex As Exception
-        End Try
+        If Root.HasAttribute("Major") Then XMLLoadAttribute(Root.GetAttribute("Major"), Major)
+        If Root.HasAttribute("Minor") Then XMLLoadAttribute(Root.GetAttribute("Minor"), Minor)
+        If Root.HasAttribute("Build") Then XMLLoadAttribute(Root.GetAttribute("Build"), Build)
 
         'form
         Dim eForm As XmlElement = Root.Item("Form")
         If eForm IsNot Nothing Then
             With eForm
-                Select Case Val(.GetAttribute("WindowState"))
+                Dim winState As Integer = CInt(FormWindowState.Normal)
+                XMLLoadAttribute(.GetAttribute("WindowState"), winState)
+                Select Case winState
                     Case FormWindowState.Normal
                         Me.WindowState = FormWindowState.Normal
-                        XMLLoadAttribute(.GetAttribute("Width"), Me.Width)
-                        XMLLoadAttribute(.GetAttribute("Height"), Me.Height)
-                        XMLLoadAttribute(.GetAttribute("Top"), Me.Top)
-                        XMLLoadAttribute(.GetAttribute("Left"), Me.Left)
+                        Dim fW As Integer = Me.Width
+                        Dim fH As Integer = Me.Height
+                        Dim fT As Integer = Me.Top
+                        Dim fL As Integer = Me.Left
+                        XMLLoadAttribute(.GetAttribute("Width"), fW)
+                        XMLLoadAttribute(.GetAttribute("Height"), fH)
+                        XMLLoadAttribute(.GetAttribute("Top"), fT)
+                        XMLLoadAttribute(.GetAttribute("Left"), fL)
+                        EnsureWindowVisibleOnScreens(fL, fT, fW, fH)
                     Case FormWindowState.Maximized
                         Me.WindowState = FormWindowState.Maximized
                 End Select
@@ -327,9 +416,13 @@ Partial Public Class MainWindow
                 POBLong.Enabled = Not NTInput
                 POBLongShort.Enabled = Not NTInput
 
-                LoadLocale(My.Application.Info.DirectoryPath & "\" & .GetAttribute("Language"))
-
-                'XMLLoadAttribute(.GetAttribute("SortingMethod"), SortingMethod)
+                Dim langAttr As String = .GetAttribute("Language")
+                If Not String.IsNullOrWhiteSpace(langAttr) Then
+                    Dim langPath As String = If(System.IO.Path.IsPathRooted(langAttr),
+                                                langAttr,
+                                                System.IO.Path.Combine(My.Application.Info.DirectoryPath, langAttr))
+                    LoadLocale(langPath)
+                End If
 
                 XMLLoadAttribute(.GetAttribute("ErrorCheck"), ErrorCheck)
                 TBErrorCheck.Checked = ErrorCheck
@@ -344,7 +437,13 @@ Partial Public Class MainWindow
                 XMLLoadAttribute(.GetAttribute("FirstClickDisabled"), FirstClickDisabled)
 
                 XMLLoadAttribute(.GetAttribute("AutoSaveInterval"), AutoSaveInterval)
-                If AutoSaveInterval Then AutoSaveTimer.Interval = AutoSaveInterval Else AutoSaveTimer.Enabled = False
+                If AutoSaveInterval > 0 Then
+                    AutoSaveTimer.Interval = AutoSaveInterval
+                    AutoSaveTimer.Enabled = True
+                Else
+                    AutoSaveInterval = 0
+                    AutoSaveTimer.Enabled = False
+                End If
 
                 XMLLoadAttribute(.GetAttribute("PreviewOnClick"), PreviewOnClick)
                 TBPreviewOnClick.Checked = PreviewOnClick
@@ -366,13 +465,12 @@ Partial Public Class MainWindow
                     Case "LITTLE ENDIAN UTF32" : TextEncoding = System.Text.Encoding.UTF32
                     Case "UTF7" : TextEncoding = System.Text.Encoding.UTF7
                     Case "UTF8" : TextEncoding = System.Text.Encoding.UTF8
-                    Case "SJIS" : TextEncoding = System.Text.Encoding.GetEncoding(932)
-                    Case "EUC-KR" : TextEncoding = System.Text.Encoding.GetEncoding(51949)
-                        ' leave current encoding
-                        ' Case Else 
+                    Case "SJIS" : TextEncoding = ResolveEncoding(932)
+                    Case "EUC-KR" : TextEncoding = ResolveEncoding(51949, 949)
                 End Select
 
                 XMLLoadAttribute(.GetAttribute("BMSGridLimit"), BMSGridLimit)
+                If BMSGridLimit <= 0.0R Then BMSGridLimit = 1.0R
                 XMLLoadAttribute(.GetAttribute("BeepWhileSaved"), BeepWhileSaved)
                 XMLLoadAttribute(.GetAttribute("BPMx1296"), BPMx1296)
                 XMLLoadAttribute(.GetAttribute("STOPx1296"), STOPx1296)
@@ -391,9 +489,10 @@ Partial Public Class MainWindow
                 CWAVChangeLabel.Checked = WAVChangeLabel
                 CWAVChangeLabel_CheckedChanged(CWAVChangeLabel, New EventArgs)
 
-                Dim xInt As Integer = CInt(.GetAttribute("BeatChangeMode"))
+                Dim xInt As Integer = -1
+                XMLLoadAttribute(.GetAttribute("BeatChangeMode"), xInt)
                 Dim xBeatOpList As RadioButton() = {CBeatPreserve, CBeatMeasure, CBeatCut, CBeatScale}
-                If xInt >= 0 And xInt < xBeatOpList.Length Then
+                If xInt >= 0 AndAlso xInt < xBeatOpList.Length Then
                     xBeatOpList(xInt).Checked = True
                     CBeatPreserve_Click(xBeatOpList(xInt), New System.EventArgs)
                 End If
@@ -431,17 +530,32 @@ Partial Public Class MainWindow
                 XMLLoadAttribute(.GetAttribute("gSTOP"), CGSTOP.Checked)
                 XMLLoadAttribute(.GetAttribute("gSCROLL"), CGSCROLL.Checked)
                 XMLLoadAttribute(.GetAttribute("gBLP"), CGBLP.Checked)
-                XMLLoadAttribute(.GetAttribute("gP2"), CHPlayer.SelectedIndex)
-                XMLLoadAttribute(.GetAttribute("gCol"), CGB.Value)
-                XMLLoadAttribute(.GetAttribute("gxHeight"), CGHeight.Value)
-                XMLLoadAttribute(.GetAttribute("gxWidth"), CGWidth.Value)
+
+                Dim gp2 As Integer = CHPlayer.SelectedIndex
+                XMLLoadAttribute(.GetAttribute("gP2"), gp2)
+                If gp2 >= 0 AndAlso gp2 < CHPlayer.Items.Count Then CHPlayer.SelectedIndex = gp2
+
+                Dim gColVal As Decimal = CGB.Value
+                XMLLoadAttribute(.GetAttribute("gCol"), gColVal)
+                CGB.SetValClamped(gColVal)
+
+                Dim gxHVal As Decimal = CGHeight.Value
+                XMLLoadAttribute(.GetAttribute("gxHeight"), gxHVal)
+                CGHeight.SetValClamped(gxHVal)
+
+                Dim gxWVal As Decimal = CGWidth.Value
+                XMLLoadAttribute(.GetAttribute("gxWidth"), gxWVal)
+                CGWidth.SetValClamped(gxWVal)
+
                 XMLLoadAttribute(.GetAttribute("gSlash"), gSlash)
 
-                Dim xgDivide As Integer = CInt(.GetAttribute("gDivide"))
-                If xgDivide >= CGDivide.Minimum And xgDivide <= CGDivide.Maximum Then CGDivide.Value = xgDivide
+                Dim xgDivide As Integer = gDivide
+                XMLLoadAttribute(.GetAttribute("gDivide"), xgDivide)
+                If xgDivide >= CGDivide.Minimum AndAlso xgDivide <= CGDivide.Maximum Then CGDivide.Value = xgDivide
 
-                Dim xgSub As Integer = CInt(.GetAttribute("gSub"))
-                If xgSub >= CGSub.Minimum And xgSub <= CGSub.Maximum Then CGSub.Value = xgSub
+                Dim xgSub As Integer = gSub
+                XMLLoadAttribute(.GetAttribute("gSub"), xgSub)
+                If xgSub >= CGSub.Minimum AndAlso xgSub <= CGSub.Maximum Then CGSub.Value = xgSub
             End With
         End If
 
@@ -450,10 +564,22 @@ Partial Public Class MainWindow
         If eWaveForm IsNot Nothing Then
             With eWaveForm
                 XMLLoadAttribute(.GetAttribute("wLock"), BWLock.Checked)
-                XMLLoadAttribute(.GetAttribute("wPosition"), TWPosition.Value)
-                XMLLoadAttribute(.GetAttribute("wLeft"), TWLeft.Value)
-                XMLLoadAttribute(.GetAttribute("wWidth"), TWWidth.Value)
-                XMLLoadAttribute(.GetAttribute("wPrecision"), TWPrecision.Value)
+
+                Dim wPosVal As Decimal = TWPosition.Value
+                XMLLoadAttribute(.GetAttribute("wPosition"), wPosVal)
+                TWPosition.SetValClamped(wPosVal)
+
+                Dim wLeftVal As Decimal = TWLeft.Value
+                XMLLoadAttribute(.GetAttribute("wLeft"), wLeftVal)
+                TWLeft.SetValClamped(wLeftVal)
+
+                Dim wWidthVal As Decimal = TWWidth.Value
+                XMLLoadAttribute(.GetAttribute("wWidth"), wWidthVal)
+                TWWidth.SetValClamped(wWidthVal)
+
+                Dim wPrecVal As Decimal = TWPrecision.Value
+                XMLLoadAttribute(.GetAttribute("wPrecision"), wPrecVal)
+                TWPrecision.SetValClamped(wPrecVal)
             End With
         End If
 
@@ -463,20 +589,45 @@ Partial Public Class MainWindow
             With ePlayer
                 XMLLoadAttribute(.GetAttribute("CurrentPlayer"), CurrentPlayer)
 
-                Dim xCount As Integer = .GetAttribute("Count")
+                Dim xCount As Integer = 0
+                XMLLoadAttribute(.GetAttribute("Count"), xCount)
                 If xCount > 0 Then ReDim Preserve pArgs(xCount - 1)
             End With
 
-            For Each eePlayer As XmlElement In ePlayer.ChildNodes
-                Me.XMLLoadPlayer(eePlayer)
+            For Each node As XmlNode In ePlayer.ChildNodes
+                Dim eePlayer As XmlElement = TryCast(node, XmlElement)
+                If eePlayer IsNot Nothing Then Me.XMLLoadPlayer(eePlayer)
             Next
+
+            If pArgs Is Nothing OrElse pArgs.Length = 0 Then
+                CurrentPlayer = 0
+            ElseIf CurrentPlayer < 0 OrElse CurrentPlayer > UBound(pArgs) Then
+                CurrentPlayer = 0
+            End If
         End If
 
         'Columns
         Dim eColumns As XmlElement = Root.Item("Columns")
         If eColumns IsNot Nothing Then
-            For Each eeCol As XmlElement In eColumns.ChildNodes
-                Me.XMLLoadColumn(eeCol)
+            Dim isLegacyPreScroll As Boolean = (Major < 3) OrElse (Major = 3 AndAlso Minor < 4)
+            If Not isLegacyPreScroll Then
+                Dim elemCount As Integer = 0
+                Dim index1Title As String = ""
+                For Each node As XmlNode In eColumns.ChildNodes
+                    Dim eeCol As XmlElement = TryCast(node, XmlElement)
+                    If eeCol IsNot Nothing Then
+                        elemCount += 1
+                        If eeCol.GetAttribute("Index") = "1" Then index1Title = eeCol.GetAttribute("Title")
+                    End If
+                Next
+                If elemCount = 27 AndAlso String.Equals(index1Title, "BPM", StringComparison.OrdinalIgnoreCase) Then
+                    isLegacyPreScroll = True
+                End If
+            End If
+
+            For Each node As XmlNode In eColumns.ChildNodes
+                Dim eeCol As XmlElement = TryCast(node, XmlElement)
+                If eeCol IsNot Nothing Then Me.XMLLoadColumn(eeCol, isLegacyPreScroll)
             Next
         End If
 
@@ -493,10 +644,11 @@ Partial Public Class MainWindow
                 XMLLoadElementValue(.Item("MLine"), vo.pMLine.Color)
 
                 XMLLoadElementValue(.Item("BGMWav"), vo.pBGMWav.Color)
-                TWTransparency.Value = vo.pBGMWav.Color.A
-                TWTransparency2.Value = vo.pBGMWav.Color.A
-                TWSaturation.Value = vo.pBGMWav.Color.GetSaturation * 1000
-                TWSaturation2.Value = vo.pBGMWav.Color.GetSaturation * 1000
+                TWTransparency.SetValClamped(vo.pBGMWav.Color.A)
+                TWTransparency2.Value = CInt(TWTransparency.Value)
+                Dim satVal As Decimal = CDec(Math.Round(vo.pBGMWav.Color.GetSaturation() * 1000.0F))
+                TWSaturation.SetValClamped(satVal)
+                TWSaturation2.Value = CInt(TWSaturation.Value)
 
                 XMLLoadElementValue(.Item("SelBox"), vo.SelBox.Color)
                 XMLLoadElementValue(.Item("TSCursor"), vo.PECursor.Color)
@@ -520,19 +672,20 @@ Partial Public Class MainWindow
             End With
         End If
 
-EndOfSub:
         UpdateColumnsX()
-        FileStream.Close()
-        'File.Delete(xTempFileName)
     End Sub
 
     Private Sub XMLLoadLocaleMenu(ByVal n As XmlElement, ByRef target As String)
         If n Is Nothing Then Exit Sub
+        Dim text As String = n.InnerText
         If n.HasAttribute("amp") Then
-            target = n.InnerText.Insert(Integer.Parse(n.GetAttribute("amp")), "&")
-        Else
-            target = n.InnerText
+            Dim ampIdx As Integer
+            If Integer.TryParse(n.GetAttribute("amp"), ampIdx) AndAlso ampIdx >= 0 AndAlso ampIdx <= text.Length Then
+                target = text.Insert(ampIdx, "&")
+                Exit Sub
+            End If
         End If
+        target = text
     End Sub
 
     Private Sub XMLLoadLocale(ByVal n As XmlElement, ByRef target As String)
@@ -559,7 +712,7 @@ EndOfSub:
 
         Try
             Doc = New XmlDocument
-            FileStream = New IO.FileStream(Path, FileMode.Open, FileAccess.Read)
+            FileStream = New IO.FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
             Doc.Load(FileStream)
 
             Dim Root As XmlElement = Doc.Item("iBMSC.Locale")
@@ -572,16 +725,21 @@ EndOfSub:
             Dim eFont As XmlElement = Root.Item("Font")
             If eFont IsNot Nothing Then
                 Dim xSize As Integer = 9
-                If eFont.HasAttribute("Size") Then xSize = Val(eFont.GetAttribute("Size"))
+                If eFont.HasAttribute("Size") Then XMLLoadAttribute(eFont.GetAttribute("Size"), xSize)
+                If xSize <= 0 Then xSize = 9
 
                 Dim fRegular As New Font(Me.Font.FontFamily, xSize, FontStyle.Regular)
                 Dim xChildNode As XmlNode = eFont.LastChild
                 Do While xChildNode IsNot Nothing
-                    If xChildNode.LocalName <> "Family" Then Continue Do
-                    If isFontInstalled(xChildNode.InnerText) Then
-                        fRegular = New Font(xChildNode.InnerText, xSize)
-                    End If
+                    Dim current As XmlNode = xChildNode
                     xChildNode = xChildNode.PreviousSibling
+                    If current.LocalName <> "Family" Then Continue Do
+                    If isFontInstalled(current.InnerText) Then
+                        Try
+                            fRegular = New Font(current.InnerText.Trim(), xSize)
+                        Catch
+                        End Try
+                    End If
                 Loop
 
                 Dim rList() As Object = {Me, mnSys, Menu1, mnMain, cmnLanguage, cmnTheme, cmnConversion, TBMain, FStatus, FStatus2}
@@ -592,7 +750,11 @@ EndOfSub:
                     End Try
                 Next
 
-                Dim fBold As New Font(fRegular, FontStyle.Bold)
+                Dim fBold As Font = fRegular
+                Try
+                    fBold = New Font(fRegular, FontStyle.Bold)
+                Catch
+                End Try
 
                 Dim bList() As Object = {TBStatistics, FSSS, FSSL, FSSH, TVCM, TVCD, TVCBPM, FSP1, FSP3, FSP2, PMain, PMainIn, PMainR, PMainInR, PMainL, PMainInL}
                 For Each c As Object In bList
@@ -606,16 +768,21 @@ EndOfSub:
             Dim eMonoFont As XmlElement = Root.Item("MonoFont")
             If eMonoFont IsNot Nothing Then
                 Dim xSize As Integer = 9
-                If eMonoFont.HasAttribute("Size") Then xSize = Val(eMonoFont.GetAttribute("Size"))
+                If eMonoFont.HasAttribute("Size") Then XMLLoadAttribute(eMonoFont.GetAttribute("Size"), xSize)
+                If xSize <= 0 Then xSize = 9
 
                 Dim fMono As New Font(POWAVInner.Font.FontFamily, xSize)
                 Dim xChildNode As XmlNode = eMonoFont.LastChild
                 Do While xChildNode IsNot Nothing
-                    If xChildNode.LocalName <> "Family" Then Continue Do
-                    If isFontInstalled(xChildNode.InnerText) Then
-                        fMono = New Font(xChildNode.InnerText, xSize)
-                    End If
+                    Dim current As XmlNode = xChildNode
                     xChildNode = xChildNode.PreviousSibling
+                    If current.LocalName <> "Family" Then Continue Do
+                    If isFontInstalled(current.InnerText) Then
+                        Try
+                            fMono = New Font(current.InnerText.Trim(), xSize)
+                        Catch
+                        End Try
+                    End If
                 Loop
 
                 Dim mList() As Object = {LWAV, LBeat, TExpansion}
@@ -658,6 +825,7 @@ EndOfSub:
                     XMLLoadLocaleMenu(eEdit.Item("Paste"), mnPaste.Text)
                     XMLLoadLocaleMenu(eEdit.Item("Delete"), mnDelete.Text)
                     XMLLoadLocaleMenu(eEdit.Item("SelectAll"), mnSelectAll.Text)
+                    XMLLoadLocaleMenu(eEdit.Item("GotoMeasure"), mnGotoMeasure.Text)
                     XMLLoadLocaleMenu(eEdit.Item("Find"), mnFind.Text)
                     XMLLoadLocaleMenu(eEdit.Item("Stat"), mnStatistics.Text)
                     XMLLoadLocaleMenu(eEdit.Item("TimeSelectionTool"), mnTimeSelect.Text)
@@ -927,6 +1095,7 @@ EndOfSub:
                 XMLLoadLocale(eMessages.Item("SaveOnExit2"), Strings.Messages.SaveOnExit2)
                 XMLLoadLocale(eMessages.Item("PromptEnter"), Strings.Messages.PromptEnter)
                 XMLLoadLocale(eMessages.Item("PromptEnterNumeric"), Strings.Messages.PromptEnterNumeric)
+                XMLLoadLocale(eMessages.Item("PromptEnterMeasure"), Strings.Messages.PromptEnterMeasure)
                 XMLLoadLocale(eMessages.Item("PromptEnterBPM"), Strings.Messages.PromptEnterBPM)
                 XMLLoadLocale(eMessages.Item("PromptEnterSTOP"), Strings.Messages.PromptEnterSTOP)
                 XMLLoadLocale(eMessages.Item("PromptEnterSCROLL"), Strings.Messages.PromptEnterSCROLL)
@@ -1130,92 +1299,111 @@ EndOfSub:
         'File.Delete(xTempFileName)
     End Sub
 
+    Private Function MapLegacy2xColumnIndex(ByVal partIndex As Integer) As Integer
+        If partIndex <= 0 Then Return 0
+        Return partIndex + 1
+    End Function
+
     Private Sub LoadThemeComptability(ByVal xPath As String)
         Try
-            Dim xStrLine() As String = Split(My.Computer.FileSystem.ReadAllText(xPath), vbCrLf)
-            If xStrLine(0).Trim <> "iBMSC Configuration Settings Format" And xStrLine(0).Trim <> "iBMSC Theme Format" Then Exit Sub
-
-            Dim xW1 As String = ""
-            Dim xW2 As String = ""
+            Dim xStrLine() As String = Split(ReadTextShared(xPath), vbCrLf)
+            If xStrLine.Length = 0 Then Exit Sub
+            If xStrLine(0).Trim <> "iBMSC Configuration Settings Format" AndAlso xStrLine(0).Trim <> "iBMSC Theme Format" Then Exit Sub
 
             For Each xLine As String In xStrLine
-                xW1 = UCase(Mid(xLine, 1, InStr(xLine, "=") - 1))
-                xW2 = Mid(xLine, InStr(xLine, "=") + 1)
+                Dim eqIdx As Integer = InStr(xLine, "=")
+                If eqIdx <= 1 Then Continue For
+
+                Dim xW1 As String = UCase(Mid(xLine, 1, eqIdx - 1)).Trim()
+                Dim xW2 As String = Mid(xLine, eqIdx + 1)
 
                 Select Case xW1
-                    Case "VOTITLE" : vo.ColumnTitle.Color = Color.FromArgb(Val(xW2))
+                    Case "VOTITLE" : vo.ColumnTitle.Color = Color.FromArgb(CInt(Val(xW2)))
                     Case "VOTITLEFONT" : vo.ColumnTitleFont = StringToFont(xW2, Me.Font)
-                    Case "VOBG" : vo.Bg.Color = Color.FromArgb(Val(xW2))
-                    Case "VOGRID" : vo.pGrid.Color = Color.FromArgb(Val(xW2))
-                    Case "VOSUB" : vo.pSub.Color = Color.FromArgb(Val(xW2))
-                    Case "VOVLINE" : vo.pVLine.Color = Color.FromArgb(Val(xW2))
-                    Case "VOMLINE" : vo.pMLine.Color = Color.FromArgb(Val(xW2))
+                    Case "VOBG" : vo.Bg.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOGRID" : vo.pGrid.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOSUB" : vo.pSub.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOVLINE" : vo.pVLine.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOMLINE" : vo.pMLine.Color = Color.FromArgb(CInt(Val(xW2)))
                     Case "VOBGMWAV"
-                        vo.pBGMWav.Color = Color.FromArgb(Val(xW2))
-                        TWTransparency.Value = vo.pBGMWav.Color.A
-                        TWTransparency2.Value = vo.pBGMWav.Color.A
-                        TWSaturation.Value = vo.pBGMWav.Color.GetSaturation * 1000
-                        TWSaturation2.Value = vo.pBGMWav.Color.GetSaturation * 1000
-                    Case "VOSELBOX" : vo.SelBox.Color = Color.FromArgb(Val(xW2))
-                    Case "VOPECURSOR" : vo.PECursor.Color = Color.FromArgb(Val(xW2))
-                    Case "VOPEHALF" : vo.PEHalf.Color = Color.FromArgb(Val(xW2))
-                    Case "VOPEDELTAMOUSEOVER" : vo.PEDeltaMouseOver = Val(xW2)
-                    Case "VOPEMOUSEOVER" : vo.PEMouseOver.Color = Color.FromArgb(Val(xW2))
-                    Case "VOPESEL" : vo.PESel.Color = Color.FromArgb(Val(xW2))
-                    Case "VOPEBPM" : vo.PEBPM.Color = Color.FromArgb(Val(xW2))
+                        vo.pBGMWav.Color = Color.FromArgb(CInt(Val(xW2)))
+                        TWTransparency.SetValClamped(vo.pBGMWav.Color.A)
+                        TWTransparency2.Value = CInt(TWTransparency.Value)
+                        Dim satVal As Decimal = CDec(Math.Round(vo.pBGMWav.Color.GetSaturation() * 1000.0F))
+                        TWSaturation.SetValClamped(satVal)
+                        TWSaturation2.Value = CInt(TWSaturation.Value)
+                    Case "VOSELBOX" : vo.SelBox.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOPECURSOR" : vo.PECursor.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOPEHALF" : vo.PEHalf.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOPEDELTAMOUSEOVER" : vo.PEDeltaMouseOver = CInt(Val(xW2))
+                    Case "VOPEMOUSEOVER" : vo.PEMouseOver.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOPESEL" : vo.PESel.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VOPEBPM" : vo.PEBPM.Color = Color.FromArgb(CInt(Val(xW2)))
                     Case "VOPEBPMFONT" : vo.PEBPMFont = StringToFont(xW2, Me.Font)
-                    Case "VKHEIGHT" : vo.kHeight = Val(xW2)
+                    Case "VKHEIGHT" : vo.kHeight = CInt(Val(xW2))
                     Case "VKFONT" : vo.kFont = StringToFont(xW2, Me.Font)
                     Case "VKMFONT" : vo.kMFont = StringToFont(xW2, Me.Font)
-                    Case "VKLABELVSHIFT" : vo.kLabelVShift = Val(xW2)
-                    Case "VKLABELHSHIFT" : vo.kLabelHShift = Val(xW2)
-                    Case "VKLABELHSHIFTL" : vo.kLabelHShiftL = Val(xW2)
-                    Case "VKMOUSEOVER" : vo.kMouseOver.Color = Color.FromArgb(Val(xW2))
-                    Case "VKMOUSEOVERE " : vo.kMouseOverE.Color = Color.FromArgb(Val(xW2))
-                    Case "VKSELECTED" : vo.kSelected.Color = Color.FromArgb(Val(xW2))
-                        'Case "VKHIDTRANSPARENCY" : vo.kOpacity = Val(xW2)
+                    Case "VKLABELVSHIFT" : vo.kLabelVShift = CInt(Val(xW2))
+                    Case "VKLABELHSHIFT" : vo.kLabelHShift = CInt(Val(xW2))
+                    Case "VKLABELHSHIFTL" : vo.kLabelHShiftL = CInt(Val(xW2))
+                    Case "VKMOUSEOVER" : vo.kMouseOver.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VKMOUSEOVERE" : vo.kMouseOverE.Color = Color.FromArgb(CInt(Val(xW2)))
+                    Case "VKSELECTED" : vo.kSelected.Color = Color.FromArgb(CInt(Val(xW2)))
 
                     Case "KLENGTH"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).Width = Val(xE(i))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).Width = Math.Max(0, CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).Width = column(niBPM).Width
 
                     Case "KTITLE"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).Title = xE(i)
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).Title = xE(i)
                         Next
 
                     Case "KCOLOR"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).setNoteColor(Val(xE(i)))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).setNoteColor(CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).setNoteColor(column(niBPM).cNote)
 
                     Case "KCOLORL"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).setLNoteColor(Val(xE(i)))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).setLNoteColor(CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).setLNoteColor(column(niBPM).cLNote)
 
                     Case "KFORECOLOR"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).cText = Color.FromArgb(Val(xE(i)))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).cText = Color.FromArgb(CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).cText = column(niBPM).cText
 
                     Case "KFORECOLORL"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).cLText = Color.FromArgb(Val(xE(i)))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).cLText = Color.FromArgb(CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).cLText = column(niBPM).cLText
 
                     Case "KBGCOLOR"
                         Dim xE() As String = LoadThemeComptability_SplitStringInto26Parts(xW2)
                         For i As Integer = 0 To 26
-                            column(i).cBG = Color.FromArgb(Val(xE(i)))
+                            Dim targetCol As Integer = MapLegacy2xColumnIndex(i)
+                            column(targetCol).cBG = Color.FromArgb(CInt(Val(xE(i))))
                         Next
+                        column(niSCROLL).cBG = column(niBPM).cBG
 
                 End Select
 
@@ -1233,22 +1421,25 @@ EndOfSub:
     Private Function LoadThemeComptability_SplitStringInto26Parts(ByVal xLine As String) As String()
         Dim xE() As String = Split(xLine, ",")
         ReDim Preserve xE(26)
+        For i As Integer = 0 To 26
+            If xE(i) Is Nothing Then xE(i) = ""
+        Next
         Return xE
     End Function
 
     Private Sub LoadLang(ByVal sender As System.Object, ByVal e As System.EventArgs)
         Dim xFN2 As String = sender.ToolTipText
-        'ReadLanguagePack(xFN2)
         LoadLocale(xFN2)
     End Sub
 
     Private Sub LoadLocaleXML(xStr As FileInfo)
         Dim d As New XmlDocument
-        Dim fs As New FileStream(xStr.FullName, FileMode.Open, FileAccess.Read)
-
         Try
-            d.Load(fs)
-            Dim xName As String = d.Item("iBMSC.Locale").GetAttribute("Name")
+            Using fs As New FileStream(xStr.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
+                d.Load(fs)
+            End Using
+            Dim root As XmlElement = d.Item("iBMSC.Locale")
+            Dim xName As String = If(root IsNot Nothing, root.GetAttribute("Name"), "")
             If xName = "" Then xName = xStr.Name
 
             cmnLanguage.Items.Add(xName, Nothing, AddressOf LoadLang)
@@ -1256,10 +1447,7 @@ EndOfSub:
 
         Catch ex As Exception
             MsgBox(xStr.FullName & vbCrLf & vbCrLf & ex.Message, MsgBoxStyle.Exclamation)
-
         End Try
-
-        fs.Close()
     End Sub
 
     Private Sub LoadTheme(ByVal sender As System.Object, ByVal e As System.EventArgs)

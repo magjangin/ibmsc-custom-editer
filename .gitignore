@@ -18,3 +18,16 @@ Debug/
 Release/
 x64/
 x86/
+publish/
+
+## Runtime / AutoSave / Temporary Artifacts
+iBMSC.Settings.xml
+AutoSave_*.IBMSC
+AutoSave_*.ibmsc
+___TempBMS.bms
+____TempFile.Theme.xml
+*.cur
+FileLog*.log
+Thumbs.db
+.DS_Store
+
