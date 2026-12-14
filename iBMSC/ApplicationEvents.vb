@@ -11,23 +11,32 @@ Namespace My
         End Sub
 
         Private Sub MyApplication_UnhandledException(ByVal sender As Object, ByVal e As Microsoft.VisualBasic.ApplicationServices.UnhandledExceptionEventArgs) Handles Me.UnhandledException
-            Dim xRes As MsgBoxResult = MsgBox("An unhandled exception has occurred in the application: " & vbCrLf & _
-                                       e.Exception.Message & vbCrLf & _
-                                       vbCrLf & _
-                                       "Click Yes to save a back-up, click No otherwise, or click Cancel to ignore this exception and continue.", _
-                                       MsgBoxStyle.YesNoCancel + MsgBoxStyle.Critical, _
+            Dim xRes As MsgBoxResult = MsgBox("An unhandled exception has occurred in the application: " & vbCrLf &
+                                       e.Exception.Message & vbCrLf &
+                                       vbCrLf &
+                                       "Click Yes to save a back-up, click No otherwise, or click Cancel to ignore this exception and continue.",
+                                       MsgBoxStyle.YesNoCancel + MsgBoxStyle.Critical,
                                        "Unhandled Exception")
             If xRes = MsgBoxResult.Cancel Then e.ExitApplication = False
             If xRes = MsgBoxResult.Yes Then
-                Dim xFN As String
                 Dim xDate As Date = DateTime.Now
-                With xDate
-                    xFN = "\AutoSave_" & .Year & "_" & .Month & "_" & .Day & "_" & .Hour & "_" & .Minute & "_" & .Second & "_" & .Millisecond & ".IBMSC"
-                End With
-
-                'My.Computer.FileSystem.WriteAllText(My.Application.Info.DirectoryPath & xFN, Form1.ExceptionSave, False)
-                MainWindow.ExceptionSave(My.Application.Info.DirectoryPath & xFN)
-                MsgBox("A back-up has been saved to " & My.Application.Info.DirectoryPath & xFN, MsgBoxStyle.Information)
+                Dim fileBase As String = String.Format("AutoSave_{0}_{1}_{2}_{3}_{4}_{5}_{6}.IBMSC",
+                                                       xDate.Year, xDate.Month, xDate.Day,
+                                                       xDate.Hour, xDate.Minute, xDate.Second, xDate.Millisecond)
+                Dim targetDir As String = iBMSC.Editor.Functions.ResolveWritableDirectory(My.Application.Info.DirectoryPath, "AutoSave")
+                Dim fullBackupPath As String = System.IO.Path.Combine(targetDir, fileBase)
+                Try
+                    MainWindow.ExceptionSave(fullBackupPath)
+                    MsgBox("A back-up has been saved to " & fullBackupPath, MsgBoxStyle.Information)
+                Catch ex As Exception
+                    Try
+                        Dim emergencyPath As String = System.IO.Path.Combine(System.IO.Path.GetTempPath(), fileBase)
+                        MainWindow.ExceptionSave(emergencyPath)
+                        MsgBox("A back-up has been saved to " & emergencyPath, MsgBoxStyle.Information)
+                    Catch ex2 As Exception
+                        MsgBox("Failed to save back-up: " & ex2.Message, MsgBoxStyle.Critical)
+                    End Try
+                End Try
             End If
         End Sub
     End Class

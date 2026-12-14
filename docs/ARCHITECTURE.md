@@ -59,3 +59,17 @@
   - `Expn` (`0x6E707845`): `#RANDOM` / `#IF` 등 확장 BMS 스크립트 원문
   - `Note` (`0x65746F4E`): 노트 개수(`Int32`) + 노트당 31바이트 레코드(`Double VPos`, `Int32 Col`, `Int64 Val`, `Bool LN`, `Double Len`, `Bool Hid`, `Bool Mine`)
   - `Undo` (`0x6F646E55`): 100슬롯 Undo/Redo 연결 리스트 명령 직렬화 스트림
+
+---
+
+## 5. 환경설정·권한·OS 업데이트 내성 아키텍처
+
+1. **쓰기 제한 디렉터리 자동 폴백 (`Utilities.vb`, `EditorPersistent.vb`, `MainWindow.vb`, `ApplicationEvents.vb`):**
+   - 포터블 폴더에 쓰기 권한이 있으면 기존처럼 실행 파일 폴더(`My.Application.Info.DirectoryPath`)를 우선 사용합니다.
+   - `Program Files` 또는 읽기 전용 볼륨에서 실행되어 쓰기가 불가능할 경우 자동으로 `%LocalAppData%\iBMSC\` 하위(`iBMSC.Settings.xml`, `AutoSave\AutoSave_*.IBMSC`, `Temp\___TempBMS.bms`)로 폴백하며, 시작 시 실행 폴더와 `%LocalAppData%\iBMSC` 양쪽을 모두 검사해 설정과 자동 저장본을 유실 없이 복원합니다.
+2. **비관리자(`asInvoker`) 파일 확장자 연결 (`Option Windows/OpGeneral.vb`):**
+   - 관리자 권한을 요구하는 `HKEY_CLASSES_ROOT` 대신 `HKEY_CURRENT_USER\Software\Classes` 및 `Explorer\FileExts\<ext>\OpenWithProgids`에 ProgID(`iBMSC.BMS`, `iBMSC.BME`, `iBMSC.BML`, `iBMSC.PMS`, `iBMSC.iBMSC`)를 등록하고 `SHChangeNotify(SHCNE_ASSOCCHANGED)`로 탐색기 아이콘 캐시를 즉시 갱신합니다.
+3. **다중 모니터 및 레거시 테마 호환 (`EditorPersistent.vb`):**
+   - `EnsureWindowVisibleOnScreens`가 `Screen.AllScreens`의 `WorkingArea`와 복원 창 영역의 교집합(`>= 64x32`)을 확인하여 모니터 구성 변경 후에도 창이 화면 밖에 갇히지 않도록 보장합니다.
+   - iBMSC 2.x `.th` 테마(27열) 및 3.0~3.3 `.Theme.xml`(27열) 로드 시 `niSCROLL = 1` 삽입으로 인한 열 인덱스 변화를 자동 보정하여 모든 컬럼 색상과 폭이 어긋나지 않습니다.
+

@@ -105,7 +105,7 @@ Public Class OpVisual
                 .Location = New Point(lLeft(xI1), 12)
                 .Maximum = 999
                 .Size = New Size(33, 23)
-                .Value = col(xI1).Width
+                .SetValClamped(col(xI1).Width)
             End With
 
             Dim jt As New TextBox
@@ -638,11 +638,11 @@ Public Class OpVisual
 
         'Dim xI As Integer = Val(sender.Tag)
         Dim s As Button = CType(sender, Button)
-        Dim xColorPicker As New ColorPicker
-        xColorPicker.SetOrigColor(s.BackColor)
-        If xColorPicker.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
-
-        cButtonChange(s, xColorPicker.NewColor)
+        Using xColorPicker As New ColorPicker
+            xColorPicker.SetOrigColor(s.BackColor)
+            If xColorPicker.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
+            cButtonChange(s, xColorPicker.NewColor)
+        End Using
         'eColor(xI) = xColorPicker.NewColor
         'sender.Text = Hex(eColor(xI).ToArgb)
         'sender.BackColor = eColor(xI)
@@ -657,11 +657,11 @@ Public Class OpVisual
 
         'Dim xI As Integer = Val(sender.Tag)
         Dim s As Button = CType(sender, Button)
-        Dim xDFont As New FontDialog
-        xDFont.Font = s.Font
-        If xDFont.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
-
-        fButtonChange(s, xDFont.Font)
+        Using xDFont As New FontDialog
+            xDFont.Font = s.Font
+            If xDFont.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
+            fButtonChange(s, xDFont.Font)
+        End Using
         'eFont(xI) = xDFont.Font
         'sender.Text = eFont(xI).FontFamily.Name
         'sender.Font = eFont(xI)
@@ -735,26 +735,25 @@ Public Class OpVisual
     Private Sub ButtonClick(ByVal sender As System.Object, ByVal e As System.EventArgs)
         'Dim xI As Integer = Val(sender.Tag)
         Dim s As Button = CType(sender, Button)
-        Dim xColorPicker As New ColorPicker
+        Using xColorPicker As New ColorPicker
+            If s.Name = "cText" Then xColorPicker.SetOrigColor(s.ForeColor) _
+            Else xColorPicker.SetOrigColor(s.BackColor)
 
-        'xColorPicker.SetOrigColor(lColor(xI))
-        If s.Name = "cText" Then xColorPicker.SetOrigColor(s.ForeColor) _
-        Else xColorPicker.SetOrigColor(s.BackColor)
+            If xColorPicker.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
 
-        If xColorPicker.ShowDialog(Me) = Windows.Forms.DialogResult.Cancel Then Exit Sub
-
-        s.Text = To4Hex(xColorPicker.NewColor.ToArgb)
-        Select Case s.Name
-            Case "cNote"
-                s.BackColor = xColorPicker.NewColor
-                CType(s.Tag, Button).BackColor = xColorPicker.NewColor
-            Case "cText"
-                s.ForeColor = xColorPicker.NewColor
-                CType(s.Tag, Button).ForeColor = xColorPicker.NewColor
-            Case "cBG"
-                s.BackColor = xColorPicker.NewColor
-                s.ForeColor = IIf(CInt(xColorPicker.NewColor.GetBrightness * 255) + 255 - xColorPicker.NewColor.A >= 128, Color.Black, Color.White)
-        End Select
+            s.Text = To4Hex(xColorPicker.NewColor.ToArgb)
+            Select Case s.Name
+                Case "cNote"
+                    s.BackColor = xColorPicker.NewColor
+                    CType(s.Tag, Button).BackColor = xColorPicker.NewColor
+                Case "cText"
+                    s.ForeColor = xColorPicker.NewColor
+                    CType(s.Tag, Button).ForeColor = xColorPicker.NewColor
+                Case "cBG"
+                    s.BackColor = xColorPicker.NewColor
+                    s.ForeColor = IIf(CInt(xColorPicker.NewColor.GetBrightness * 255) + 255 - xColorPicker.NewColor.A >= 128, Color.Black, Color.White)
+            End Select
+        End Using
         'lColor(xI) = xColorPicker.NewColor
         'sender.Text = To4Hex(lColor(xI).ToArgb)
         'sender.BackColor = lColor(xI)

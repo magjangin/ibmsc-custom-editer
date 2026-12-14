@@ -898,6 +898,7 @@ Partial Public Class MainWindow
         Dim xVS As Long = PanelVScroll(iI)
         Dim xHeight As Integer = spMain(iI).Height
         Dim xWidth As Integer = spMain(iI).Width
+        Dim needsWritePreviewRefresh As Boolean = False
 
         Select Case e.Button
             Case MouseButtons.None
@@ -967,10 +968,11 @@ Partial Public Class MainWindow
 
                     SelectedColumn = GetColumnAtEvent(e, xHS)  'get the enabled column where mouse is 
 
+                    Dim prevTempLen As Double = TempLength
                     TempLength = 0
                     If foundNoteIndex > -1 Then TempLength = Notes(foundNoteIndex).Length
 
-                    RefreshPanelAll()
+                    needsWritePreviewRefresh = (TempLength <> prevTempLen) OrElse (Not gSnap)
                 End If
 
             Case MouseButtons.Left
@@ -1031,6 +1033,8 @@ Partial Public Class MainWindow
             lastColumn = col
             POStatusRefresh()
             RefreshPanelAll() 'az: refreshing the line is important now...
+        ElseIf needsWritePreviewRefresh Then
+            RefreshPanelAll()
         End If
 
     End Sub
