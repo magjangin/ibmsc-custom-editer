@@ -12,7 +12,7 @@ Public Class OpGeneral
     'Dim lpfa() As String
 
     <System.Runtime.InteropServices.DllImport("shell32.dll")> _
-    Shared Sub SHChangeNotify(ByVal wEventId As Integer, ByVal uFlags As Integer, ByVal dwItem1 As Integer, ByVal dwItem2 As Integer)
+    Shared Sub SHChangeNotify(ByVal wEventId As Integer, ByVal uFlags As UInteger, ByVal dwItem1 As IntPtr, ByVal dwItem2 As IntPtr)
     End Sub
 
     Private Sub OK_Button_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles OK_Button.Click
@@ -222,7 +222,7 @@ Public Class OpGeneral
             MsgBox(Strings.Messages.FileAssociationError & vbCrLf & vbCrLf & ex.Message, MsgBoxStyle.Exclamation, Strings.Messages.Err)
         End Try
 
-        SHChangeNotify(&H8000000, 0, 0, 0)
+        SHChangeNotify(&H8000000, 0UI, IntPtr.Zero, IntPtr.Zero)
         Beep()
     End Sub
 

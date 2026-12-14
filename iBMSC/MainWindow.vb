@@ -18,8 +18,12 @@ Public Class MainWindow
     '<System.Runtime.InteropServices.DllImport("dwmapi.dll")> _
     'Public Shared Function DwmExtendFrameIntoClientArea(ByVal hwnd As IntPtr, ByRef margin As MARGINS) As Integer
     'End Function
-    Public Declare Function SendMessage Lib "user32.dll" Alias "SendMessageA" (ByVal hwnd As IntPtr, ByVal wMsg As Integer, ByVal wParam As Integer, ByVal lParam As Integer) As Integer
-    Public Declare Function ReleaseCapture Lib "user32.dll" Alias "ReleaseCapture" () As Integer
+    <DllImport("user32.dll", CharSet:=CharSet.Auto)>
+    Public Shared Function SendMessage(ByVal hwnd As IntPtr, ByVal wMsg As Integer, ByVal wParam As IntPtr, ByVal lParam As IntPtr) As IntPtr
+    End Function
+    <DllImport("user32.dll")>
+    Public Shared Function ReleaseCapture() As Boolean
+    End Function
 
     'Private Declare Auto Function GetWindowLong Lib "user32" (ByVal hWnd As IntPtr, ByVal nIndex As Integer) As Integer
     'Private Declare Auto Function SetWindowLong Lib "user32" (ByVal hWnd As IntPtr, ByVal nIndex As Integer, ByVal dwNewLong As Integer) As Integer
@@ -159,7 +163,7 @@ Public Class MainWindow
     Dim hWAV(MaxWavIndex) As String
     Dim hBPM(1295) As Long   'x10000
     Dim hSTOP(1295) As Long
-    Dim hSCROLL(1295) As Long
+    Shadows Dim hSCROLL(1295) As Long
 
     '----Grid Options
     Dim gSnap As Boolean = True
@@ -797,6 +801,7 @@ Public Class MainWindow
 
     Private Sub Form1_FormClosed(ByVal sender As Object, ByVal e As System.Windows.Forms.FormClosedEventArgs) Handles Me.FormClosed
         ClearPanelBuffers()
+        If vo IsNot Nothing Then vo.Dispose()
 
         If pTempFileNames IsNot Nothing Then
             For Each xStr As String In pTempFileNames
@@ -1861,7 +1866,7 @@ EndSearch:
     Private Sub ValidateWavListView()
         Try
             Dim xRect As Rectangle = LWAV.GetItemRectangle(LWAV.SelectedIndex)
-            If xRect.Top + xRect.Height > LWAV.DisplayRectangle.Height Then SendMessage(LWAV.Handle, &H115, 1, 0)
+            If xRect.Top + xRect.Height > LWAV.DisplayRectangle.Height Then SendMessage(LWAV.Handle, &H115, New IntPtr(1), IntPtr.Zero)
         Catch ex As Exception
         End Try
     End Sub
@@ -3800,7 +3805,7 @@ Jump2:
     Private Sub mnMain_MouseDown(ByVal sender As Object, ByVal e As System.Windows.Forms.MouseEventArgs) Handles mnMain.MouseDown ', TBMain.MouseDown  ', pttl.MouseDown, pIsSaved.MouseDown
         If e.Button = Windows.Forms.MouseButtons.Left Then
             ReleaseCapture()
-            SendMessage(Me.Handle, &H112, &HF012, 0)
+            SendMessage(Me.Handle, &H112, New IntPtr(&HF012), IntPtr.Zero)
             If e.Clicks = 2 Then
                 If Me.WindowState = FormWindowState.Maximized Then Me.WindowState = FormWindowState.Normal Else Me.WindowState = FormWindowState.Maximized
             End If

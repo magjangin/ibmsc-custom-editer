@@ -2,6 +2,19 @@ Public Class FrmCompareMethod
 
     Dim K() As Long
 
+    Private Sub RenderCurrentArray()
+        If K Is Nothing OrElse PMain.DisplayRectangle.Width <= 0 OrElse PMain.DisplayRectangle.Height <= 0 Then Exit Sub
+        Using targetGfx = PMain.CreateGraphics()
+            Using e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(targetGfx, PMain.DisplayRectangle)
+                For xI2 As Integer = 0 To UBound(K)
+                    e1.Graphics.DrawLine(Pens.Red, xI2, 0, xI2, CInt(K(xI2) / 20))
+                Next
+                e1.Render(targetGfx)
+            End Using
+        End Using
+        Application.DoEvents()
+    End Sub
+
     Public Sub SortByVPositionQuick(ByVal xMin As Integer, ByVal xMax As Integer)
         Dim xNote As Long
         Dim iHi As Integer
@@ -49,45 +62,14 @@ Public Class FrmCompareMethod
             ' Swap the lo and hi values.
             K(iHi) = K(iLo)
 
-            '-----------------Draw
-            Dim currentContext As BufferedGraphicsContext = BufferedGraphicsManager.Current
-            Dim e1 As BufferedGraphics = currentContext.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-            Dim xI2 As Integer
-            For xI2 = 0 To UBound(K)
-                e1.Graphics.DrawLine(Pens.Red, xI2, 0, xI2, CInt(K(xI2) / 20))
-            Next
-
-            e1.Render(PMain.CreateGraphics)
-            e1.Dispose()
-            currentContext.Dispose()
-            Application.DoEvents()
-            '-----------------End Draw
-
-
+            RenderCurrentArray()
         Loop
 
         ' Sort the two sublists.
         SortByVPositionQuick(xMin, iLo - 1)
         SortByVPositionQuick(iLo + 1, xMax)
 
-
-        '-----------------Draw
-        Dim currentContext2 As BufferedGraphicsContext = BufferedGraphicsManager.Current
-        Dim e2 As BufferedGraphics = currentContext2.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-        Dim xI3 As Integer
-        For xI3 = 0 To UBound(K)
-            e2.Graphics.DrawLine(Pens.Red, xI3, 0, xI3, CInt(K(xI3) / 20))
-        Next
-
-        e2.Render(PMain.CreateGraphics)
-        e2.Dispose()
-        currentContext2.Dispose()
-        Application.DoEvents()
-        '-----------------End Draw
-
-
+        RenderCurrentArray()
     End Sub
 
     Public Sub SortByVPositionBubble() 'One-directional Bubble Sort
@@ -103,36 +85,9 @@ Public Class FrmCompareMethod
                 If xI1 > 1 Then xI1 -= 2
             End If
             xI1 += 1
-            '-----------------Draw
-            Dim currentContext As BufferedGraphicsContext = BufferedGraphicsManager.Current
-            Dim e1 As BufferedGraphics = currentContext.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-            Dim xI2 As Integer
-            For xI2 = 0 To UBound(K)
-                e1.Graphics.DrawLine(Pens.Red, xI2, 0, xI2, CInt(K(xI2) / 20))
-            Next
-
-            e1.Render(PMain.CreateGraphics)
-            e1.Dispose()
-            currentContext.Dispose()
-            Application.DoEvents()
-            '-----------------End Draw
+            RenderCurrentArray()
         Loop
-        '-----------------Draw
-        Dim currentContext2 As BufferedGraphicsContext = BufferedGraphicsManager.Current
-        Dim e2 As BufferedGraphics = currentContext2.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-        Dim xI3 As Integer
-        For xI3 = 0 To UBound(K)
-            e2.Graphics.DrawLine(Pens.Red, xI3, 0, xI3, CInt(K(xI3) / 20))
-        Next
-
-        e2.Render(PMain.CreateGraphics)
-        e2.Dispose()
-        currentContext2.Dispose()
-        Application.DoEvents()
-        '-----------------End Draw
-
+        RenderCurrentArray()
     End Sub
 
     Public Sub SortByVPositionInsertion() 'Insertion Sort
@@ -153,38 +108,10 @@ Public Class FrmCompareMethod
                     K(xI2 + 1) = xNote
                     Exit For
                 End If
-                '-----------------Draw
-                Dim currentContext As BufferedGraphicsContext = BufferedGraphicsManager.Current
-                Dim e1 As BufferedGraphics = currentContext.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-                Dim xI4 As Integer
-                For xI4 = 0 To UBound(K)
-                    e1.Graphics.DrawLine(Pens.Red, xI4, 0, xI4, CInt(K(xI4) / 20))
-                Next
-
-                e1.Render(PMain.CreateGraphics)
-                e1.Dispose()
-                currentContext.Dispose()
-                Application.DoEvents()
-                '-----------------End Draw
+                RenderCurrentArray()
             Next
         Next
-        '-----------------Draw
-        Dim currentContext2 As BufferedGraphicsContext = BufferedGraphicsManager.Current
-        Dim e2 As BufferedGraphics = currentContext2.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-        Dim xI3 As Integer
-        For xI3 = 0 To UBound(K)
-            e2.Graphics.DrawLine(Pens.Red, xI3, 0, xI3, CInt(K(xI3) / 20))
-        Next
-
-        e2.Render(PMain.CreateGraphics)
-        e2.Dispose()
-        currentContext2.Dispose()
-        Application.DoEvents()
-        '-----------------End Draw
-
-
+        RenderCurrentArray()
     End Sub
 
     Private Sub FrmSetCompareMethod_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
@@ -217,19 +144,6 @@ Public Class FrmCompareMethod
     Private Sub bImport_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles bImport.Click
         Erase K
         K = Form1.ReturnK
-        '-----------------Draw
-        Dim currentContext2 As BufferedGraphicsContext = BufferedGraphicsManager.Current
-        Dim e2 As BufferedGraphics = currentContext2.Allocate(PMain.CreateGraphics, PMain.DisplayRectangle)
-
-        Dim xI3 As Integer
-        For xI3 = 0 To UBound(K)
-            e2.Graphics.DrawLine(Pens.Red, xI3, 0, xI3, CInt(K(xI3) / 20))
-        Next
-
-        e2.Render(PMain.CreateGraphics)
-        e2.Dispose()
-        currentContext2.Dispose()
-        Application.DoEvents()
-        '-----------------End Draw
+        RenderCurrentArray()
     End Sub
 End Class

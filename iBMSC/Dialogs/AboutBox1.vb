@@ -1,6 +1,10 @@
 ﻿Public NotInheritable Class AboutBox1
-    Public Declare Function SendMessage Lib "user32.dll" Alias "SendMessageA" (ByVal hwnd As Integer, ByVal wMsg As Integer, ByVal wParam As Integer, ByVal lParam As Integer) As Integer
-    Public Declare Function ReleaseCapture Lib "user32.dll" Alias "ReleaseCapture" () As Integer
+    <DllImport("user32.dll", CharSet:=CharSet.Auto)>
+    Public Shared Function SendMessage(ByVal hwnd As IntPtr, ByVal wMsg As Integer, ByVal wParam As IntPtr, ByVal lParam As IntPtr) As IntPtr
+    End Function
+    <DllImport("user32.dll")>
+    Public Shared Function ReleaseCapture() As Boolean
+    End Function
     Private Const WM_SYSCOMMAND As Integer = &H112
     Private Const SC_MOVE As Integer = &HF010
     Private Const WM_NCLBUTTONDOWN As Integer = &HA1
@@ -13,7 +17,7 @@
 
     Private Sub AboutBox1_MouseDown(ByVal sender As Object, ByVal e As System.Windows.Forms.MouseEventArgs) Handles Me.MouseDown
         ReleaseCapture()
-        SendMessage(Me.Handle.ToInt32, WM_SYSCOMMAND, SC_MOVE + HTCAPTION, 0)
+        SendMessage(Me.Handle, WM_SYSCOMMAND, New IntPtr(SC_MOVE + HTCAPTION), IntPtr.Zero)
     End Sub
 
     Private Sub AboutBox1_MouseUp(ByVal sender As Object, ByVal e As System.Windows.Forms.MouseEventArgs) Handles Me.MouseUp
