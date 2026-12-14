@@ -11,12 +11,12 @@ Module BMS
         Return (xI >= 30 And xI < 50) Or (xI >= 70 And xI < 90)
     End Function
 
+    Private Const LandmineStart As Integer = 468 ' C36to10("D0")
+    Private Const LandmineEnd As Integer = 539   ' C36to10("EZ")
+
     Public Function IsChannelLandmine(ByVal I As String) As Boolean
-        Dim LandmineStart = C36to10("D0")
-        Dim LandmineEnd = C36to10("EZ")
-
+        If String.IsNullOrEmpty(I) Then Return False
         Dim xI As Integer = C36to10(I)
-
-        Return xI > LandmineStart And xI < LandmineEnd
+        Return xI > LandmineStart AndAlso xI < LandmineEnd
     End Function
 End Module

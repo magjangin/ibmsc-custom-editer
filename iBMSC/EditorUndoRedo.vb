@@ -12,27 +12,60 @@ Partial Public Class MainWindow
 
             Select Case xType
                 Case UndoRedo.opAddNote
-                    Dim xCmd As UndoRedo.AddNote = sCmd
+                    ' Batch consecutive opAddNote commands in a single array resize
+                    Dim batchCount As Integer = 0
+                    Dim lookahead As UndoRedo.LinkedURCmd = sCmd
+                    Do While lookahead IsNot Nothing AndAlso lookahead.ofType = UndoRedo.opAddNote
+                        batchCount += 1
+                        lookahead = lookahead.Next
+                    Loop
 
-                    ReDim Preserve Notes(UBound(Notes) + 1)
-                    Notes(UBound(Notes)) = xCmd.note
+                    Dim startIdx As Integer = UBound(Notes) + 1
+                    ReDim Preserve Notes(UBound(Notes) + batchCount)
+                    For offset As Integer = 0 To batchCount - 1
+                        Dim xCmd As UndoRedo.AddNote = CType(sCmd, UndoRedo.AddNote)
+                        Notes(startIdx + offset) = xCmd.note
+                        If TBWavIncrease.Checked Then
+                            IncreaseCurrentWav()
+                        End If
+                        If offset < batchCount - 1 Then sCmd = sCmd.Next
+                    Next
 
-                    If TBWavIncrease.Checked Then
-                        IncreaseCurrentWav()
-                    End If
                 Case UndoRedo.opRemoveNote
-                    Dim xCmd As UndoRedo.RemoveNote = sCmd
-                    Dim xI2 As Integer = FindNoteIndex(xCmd.note)
+                    ' Batch consecutive opRemoveNote commands in a single compaction pass
+                    Dim upper As Integer = UBound(Notes)
+                    Dim removed(upper) As Boolean
+                    Dim removedCount As Integer = 0
 
-                    If xI2 < Notes.Length Then
-                        For xI3 As Integer = xI2 + 1 To UBound(Notes)
-                            Notes(xI3 - 1) = Notes(xI3)
+                    Do
+                        Dim xCmd As UndoRedo.RemoveNote = CType(sCmd, UndoRedo.RemoveNote)
+                        For idx As Integer = 1 To upper
+                            If Not removed(idx) AndAlso If(NTInput, Notes(idx).equalsNT(xCmd.note), Notes(idx).equalsBMSE(xCmd.note)) Then
+                                removed(idx) = True
+                                removedCount += 1
+                                Exit For
+                            End If
                         Next
-                        ReDim Preserve Notes(UBound(Notes) - 1)
-                    End If
+                        If TBWavIncrease.Checked Then
+                            DecreaseCurrentWav()
+                        End If
 
-                    If TBWavIncrease.Checked Then
-                        DecreaseCurrentWav()
+                        If sCmd.Next IsNot Nothing AndAlso sCmd.Next.ofType = UndoRedo.opRemoveNote Then
+                            sCmd = sCmd.Next
+                        Else
+                            Exit Do
+                        End If
+                    Loop
+
+                    If removedCount > 0 Then
+                        Dim writeIdx As Integer = 1
+                        For readIdx As Integer = 1 To upper
+                            If Not removed(readIdx) Then
+                                If writeIdx <> readIdx Then Notes(writeIdx) = Notes(readIdx)
+                                writeIdx += 1
+                            End If
+                        Next
+                        ReDim Preserve Notes(writeIdx - 1)
                     End If
 
                 Case UndoRedo.opChangeNote

@@ -1,6 +1,32 @@
-﻿Imports iBMSC.Editor
+﻿Imports System.Text
+Imports iBMSC.Editor
 
 Partial Public Class MainWindow
+    Private Sub PopulateWavList(Optional ByVal includeValues As Boolean = True)
+        Dim count As Integer = UBound(hWAV)
+        Dim items(count - 1) As Object
+        If includeValues Then
+            For idx As Integer = 1 To count
+                items(idx - 1) = C10to36(idx, 3) & ": " & hWAV(idx)
+            Next
+        Else
+            For idx As Integer = 1 To count
+                items(idx - 1) = C10to36(idx, 3) & ":"
+            Next
+        End If
+
+        LWAV.Visible = False
+        LWAV.BeginUpdate()
+        Try
+            LWAV.Items.Clear()
+            LWAV.Items.AddRange(items)
+            If LWAV.Items.Count > 0 Then LWAV.SelectedIndex = 0
+        Finally
+            LWAV.EndUpdate()
+            LWAV.Visible = True
+        End Try
+    End Sub
+
     Private Sub OpenBMS(ByVal xStrAll As String)
         KMouseOver = -1
 
@@ -10,7 +36,7 @@ Partial Public Class MainWindow
         Dim xStrLine() As String = Split(xStrAll, vbCrLf, , CompareMethod.Text)
         Dim xI1 As Integer
         Dim sLine As String
-        Dim xExpansion As String = ""
+        Dim xExpansionBuilder As New StringBuilder()
         ReDim Notes(0)
         ReDim mColumn(999)
         ReDim hWAV(MaxWavIndex)
@@ -23,19 +49,9 @@ Partial Public Class MainWindow
         With Notes(0)
             .ColumnIndex = niBPM
             .VPosition = -1
-            '.LongNote = False
-            '.Selected = False
             .Value = 1200000
         End With
 
-        'random, setRandom      0
-        'endRandom              0
-        'if             +1
-        'else           0
-        'endif          -1
-        'switch, setSwitch      +1
-        'case, skip, def        0
-        'endSw                  -1
         Dim xStack As Integer = 0
         Dim xWavKeyLength As Integer = 2
 
@@ -43,12 +59,14 @@ Partial Public Class MainWindow
             Dim sLineTrim As String = sLine.Trim
             If xStack > 0 Then GoTo Expansion
 
-            If sLineTrim.StartsWith("#") And Mid(sLineTrim, 5, 3) = "02:" Then
-                Dim xIndex As Integer = Val(Mid(sLineTrim, 2, 3))
+            If sLineTrim.StartsWith("#") AndAlso Mid(sLineTrim, 5, 3) = "02:" Then
+                Dim xIndex As Integer = CInt(Val(Mid(sLineTrim, 2, 3)))
                 Dim xRatio As Double = Val(Mid(sLineTrim, 8))
-                Dim xxD As Long = GetDenominator(xRatio)
-                MeasureLength(xIndex) = xRatio * 192.0R
-                LBeat.Items(xIndex) = Add3Zeros(xIndex) & ": " & xRatio & IIf(xxD > 10000, "", " ( " & CLng(xRatio * xxD) & " / " & xxD & " ) ")
+                If xIndex >= 0 AndAlso xIndex <= UBound(MeasureLength) AndAlso xRatio > 0.0R Then
+                    Dim xxD As Long = GetDenominator(xRatio)
+                    MeasureLength(xIndex) = xRatio * 192.0R
+                    LBeat.Items(xIndex) = Add3Zeros(xIndex) & ": " & xRatio & If(xxD > 10000, "", " ( " & CLng(xRatio * xxD) & " / " & xxD & " ) ")
+                End If
 
             ElseIf sLineTrim.StartsWith("#WAV", StringComparison.CurrentCultureIgnoreCase) Then
                 Dim xValue As String = Mid(sLineTrim, Len("#WAV") + 1).Trim
@@ -60,17 +78,23 @@ Partial Public Class MainWindow
                     If xIndex >= 1 AndAlso xIndex <= UBound(hWAV) Then hWAV(xIndex) = Mid(xValue, xSeparator + 2).Trim
                 End If
 
-            ElseIf sLineTrim.StartsWith("#BPM", StringComparison.CurrentCultureIgnoreCase) And Not Mid(sLineTrim, Len("#BPM") + 1, 1).Trim = "" Then  'If BPM##
-                ' zdr: No limits on BPM editing.. they don't make much sense.
-                hBPM(C36to10(Mid(sLineTrim, Len("#BPM") + 1, 2))) = Val(Mid(sLineTrim, Len("#BPM") + 4)) * 10000
+            ElseIf sLineTrim.StartsWith("#BPM", StringComparison.CurrentCultureIgnoreCase) AndAlso Not Mid(sLineTrim, Len("#BPM") + 1, 1).Trim = "" Then  'If BPM##
+                Dim bpmIdx As Integer = C36to10(Mid(sLineTrim, Len("#BPM") + 1, 2))
+                If bpmIdx >= 1 AndAlso bpmIdx <= UBound(hBPM) Then
+                    hBPM(bpmIdx) = CLng(Val(Mid(sLineTrim, Len("#BPM") + 4)) * 10000)
+                End If
 
-                'No limits on STOPs either.
             ElseIf sLineTrim.StartsWith("#STOP", StringComparison.CurrentCultureIgnoreCase) Then
-                hSTOP(C36to10(Mid(sLineTrim, Len("#STOP") + 1, 2))) = Val(Mid(sLineTrim, Len("#STOP") + 4)) * 10000
+                Dim stopIdx As Integer = C36to10(Mid(sLineTrim, Len("#STOP") + 1, 2))
+                If stopIdx >= 1 AndAlso stopIdx <= UBound(hSTOP) Then
+                    hSTOP(stopIdx) = CLng(Val(Mid(sLineTrim, Len("#STOP") + 4)) * 10000)
+                End If
 
             ElseIf sLineTrim.StartsWith("#SCROLL", StringComparison.CurrentCultureIgnoreCase) Then
-                hSCROLL(C36to10(Mid(sLineTrim, Len("#SCROLL") + 1, 2))) = Val(Mid(sLineTrim, Len("#SCROLL") + 4)) * 10000
-
+                Dim scIdx As Integer = C36to10(Mid(sLineTrim, Len("#SCROLL") + 1, 2))
+                If scIdx >= 1 AndAlso scIdx <= UBound(hSCROLL) Then
+                    hSCROLL(scIdx) = CLng(Val(Mid(sLineTrim, Len("#SCROLL") + 4)) * 10000)
+                End If
 
             ElseIf sLineTrim.StartsWith("#TITLE", StringComparison.CurrentCultureIgnoreCase) Then
                 THTitle.Text = Mid(sLineTrim, Len("#TITLE") + 1).Trim
@@ -82,22 +106,23 @@ Partial Public Class MainWindow
                 THGenre.Text = Mid(sLineTrim, Len("#GENRE") + 1).Trim
 
             ElseIf sLineTrim.StartsWith("#BPM", StringComparison.CurrentCultureIgnoreCase) Then  'If BPM ####
-                Notes(0).Value = Val(Mid(sLineTrim, Len("#BPM") + 1).Trim) * 10000
-                THBPM.Value = Notes(0).Value / 10000
+                Dim baseBpmScaled As Long = CLng(Val(Mid(sLineTrim, Len("#BPM") + 1).Trim) * 10000)
+                If baseBpmScaled <= 0 Then baseBpmScaled = 1200000
+                Notes(0).Value = baseBpmScaled
+                THBPM.SetValClamped(CDec(Notes(0).Value / 10000.0R))
 
             ElseIf sLineTrim.StartsWith("#PLAYER", StringComparison.CurrentCultureIgnoreCase) Then
-                Dim xInt As Integer = Val(Mid(sLineTrim, Len("#PLAYER") + 1).Trim)
-                If xInt >= 1 And xInt <= 4 Then _
+                Dim xInt As Integer = CInt(Val(Mid(sLineTrim, Len("#PLAYER") + 1).Trim))
+                If xInt >= 1 AndAlso xInt <= CHPlayer.Items.Count Then _
                     CHPlayer.SelectedIndex = xInt - 1
 
             ElseIf sLineTrim.StartsWith("#RANK", StringComparison.CurrentCultureIgnoreCase) Then
-                Dim xInt As Integer = Val(Mid(sLineTrim, Len("#RANK") + 1).Trim)
-                If xInt >= 0 And xInt <= 4 Then _
+                Dim xInt As Integer = CInt(Val(Mid(sLineTrim, Len("#RANK") + 1).Trim))
+                If xInt >= 0 AndAlso xInt < CHRank.Items.Count Then _
                     CHRank.SelectedIndex = xInt
 
             ElseIf sLineTrim.StartsWith("#PLAYLEVEL", StringComparison.CurrentCultureIgnoreCase) Then
                 THPlayLevel.Text = Mid(sLineTrim, Len("#PLAYLEVEL") + 1).Trim
-
 
             ElseIf sLineTrim.StartsWith("#SUBTITLE", StringComparison.CurrentCultureIgnoreCase) Then
                 THSubTitle.Text = Mid(sLineTrim, Len("#SUBTITLE") + 1).Trim
@@ -115,17 +140,16 @@ Partial Public Class MainWindow
                 THBackBMP.Text = Mid(sLineTrim, Len("#BACKBMP") + 1).Trim
 
             ElseIf sLineTrim.StartsWith("#DIFFICULTY", StringComparison.CurrentCultureIgnoreCase) Then
-                Try
-                    CHDifficulty.SelectedIndex = Integer.Parse(Mid(sLineTrim, Len("#DIFFICULTY") + 1).Trim)
-                Catch ex As Exception
-                End Try
+                Dim diffVal As Integer
+                If Integer.TryParse(Mid(sLineTrim, Len("#DIFFICULTY") + 1).Trim, diffVal) AndAlso diffVal >= 0 AndAlso diffVal < CHDifficulty.Items.Count Then
+                    CHDifficulty.SelectedIndex = diffVal
+                End If
 
             ElseIf sLineTrim.StartsWith("#DEFEXRANK", StringComparison.CurrentCultureIgnoreCase) Then
                 THExRank.Text = Mid(sLineTrim, Len("#DEFEXRANK") + 1).Trim
 
             ElseIf sLineTrim.StartsWith("#TOTAL", StringComparison.CurrentCultureIgnoreCase) Then
                 Dim xStr As String = Mid(sLineTrim, Len("#TOTAL") + 1).Trim
-                'If xStr.EndsWith("%") Then xStr = Mid(xStr, 1, Len(xStr) - 1)
                 THTotal.Text = xStr
 
             ElseIf sLineTrim.StartsWith("#COMMENT", StringComparison.CurrentCultureIgnoreCase) Then
@@ -135,21 +159,15 @@ Partial Public Class MainWindow
                 THComment.Text = xStr
 
             ElseIf sLineTrim.StartsWith("#LNTYPE", StringComparison.CurrentCultureIgnoreCase) Then
-                'THLnType.Text = Mid(sLineTrim, Len("#LNTYPE") + 1).Trim
                 If Val(Mid(sLineTrim, Len("#LNTYPE") + 1).Trim) = 1 Then CHLnObj.SelectedIndex = 0
 
             ElseIf sLineTrim.StartsWith("#LNOBJ", StringComparison.CurrentCultureIgnoreCase) Then
                 Dim xValue As Integer = C36to10(Mid(sLineTrim, Len("#LNOBJ") + 1).Trim)
-                CHLnObj.SelectedIndex = xValue
+                If xValue >= 0 AndAlso xValue < CHLnObj.Items.Count Then
+                    CHLnObj.SelectedIndex = xValue
+                End If
 
-                'TODO: LNOBJ value validation
-
-                'ElseIf sLineTrim.StartsWith("#LNTYPE", StringComparison.CurrentCultureIgnoreCase) Then
-                '    CAdLNTYPE.Checked = True
-                '    If Mid(sLineTrim, 9) = "" Or Mid(sLineTrim, 9) = "1" Or Mid(sLineTrim, 9) = "01" Then CAdLNTYPEb.Text = "1"
-                '    CAdLNTYPEb.Text = Mid(sLineTrim, 9)
-
-            ElseIf sLineTrim.StartsWith("#") And Mid(sLineTrim, 7, 1) = ":" Then   'If the line contains Ks
+            ElseIf sLineTrim.StartsWith("#") AndAlso Mid(sLineTrim, 7, 1) = ":" Then   'If the line contains Ks
                 Dim xIdentifier As String = Mid(sLineTrim, 5, 2)
                 If BMSChannelToColumn(xIdentifier) = 0 Then GoTo AddExpansion
 
@@ -157,16 +175,16 @@ Partial Public Class MainWindow
 Expansion:      If sLineTrim.StartsWith("#IF", StringComparison.CurrentCultureIgnoreCase) Then
                     xStack += 1 : GoTo AddExpansion
                 ElseIf sLineTrim.StartsWith("#ENDIF", StringComparison.CurrentCultureIgnoreCase) Then
-                    xStack -= 1 : GoTo AddExpansion
+                    xStack = Math.Max(0, xStack - 1) : GoTo AddExpansion
                 ElseIf sLineTrim.StartsWith("#SWITCH", StringComparison.CurrentCultureIgnoreCase) Then
                     xStack += 1 : GoTo AddExpansion
                 ElseIf sLineTrim.StartsWith("#SETSWITCH", StringComparison.CurrentCultureIgnoreCase) Then
                     xStack += 1 : GoTo AddExpansion
                 ElseIf sLineTrim.StartsWith("#ENDSW", StringComparison.CurrentCultureIgnoreCase) Then
-                    xStack -= 1 : GoTo AddExpansion
+                    xStack = Math.Max(0, xStack - 1) : GoTo AddExpansion
 
                 ElseIf sLineTrim.StartsWith("#") Then
-AddExpansion:       xExpansion &= sLine & vbCrLf
+AddExpansion:       xExpansionBuilder.AppendLine(sLine)
                 End If
 
             End If
@@ -174,60 +192,89 @@ AddExpansion:       xExpansion &= sLine & vbCrLf
 
         UpdateMeasureBottom()
 
+        Dim noteBuffer As New List(Of Note)(Math.Max(256, xStrLine.Length * 2))
+        noteBuffer.Add(Notes(0))
+
         xStack = 0
         For Each sLine In xStrLine
             Dim sLineTrim As String = sLine.Trim
+            If sLineTrim.StartsWith("#IF", StringComparison.CurrentCultureIgnoreCase) OrElse
+               sLineTrim.StartsWith("#SWITCH", StringComparison.CurrentCultureIgnoreCase) OrElse
+               sLineTrim.StartsWith("#SETSWITCH", StringComparison.CurrentCultureIgnoreCase) Then
+                xStack += 1
+                Continue For
+            ElseIf sLineTrim.StartsWith("#ENDIF", StringComparison.CurrentCultureIgnoreCase) OrElse
+                   sLineTrim.StartsWith("#ENDSW", StringComparison.CurrentCultureIgnoreCase) Then
+                xStack = Math.Max(0, xStack - 1)
+                Continue For
+            End If
             If xStack > 0 Then Continue For
 
-            If Not (sLineTrim.StartsWith("#") And Mid(sLineTrim, 7, 1) = ":") Then Continue For 'If the line contains Ks
+            If Not (sLineTrim.StartsWith("#") AndAlso Mid(sLineTrim, 7, 1) = ":") Then Continue For 'If the line contains Ks
 
-            ' >> Measure =           Mid(sLine, 2, 3)
-            ' >> Column Identifier = Mid(sLine, 5, 2)
-            ' >> K =                 Mid(sLine, xI1, 2)
-            Dim xMeasure As Integer = Val(Mid(sLineTrim, 2, 3))
-            Dim Channel As String = Mid(sLineTrim, 5, 2)
-            If BMSChannelToColumn(Channel) = 0 Then Continue For
+            Dim xMeasure As Integer = CInt(Val(Mid(sLineTrim, 2, 3)))
+            If xMeasure < 0 OrElse xMeasure > UBound(MeasureBottom) Then Continue For
 
-            If Channel = "01" Then mColumn(xMeasure) += 1 'If the identifier is 01 then add a B column in that measure
-            Dim xKeyLength As Integer = IIf(Channel = "03" OrElse Channel = "08" OrElse Channel = "09" OrElse Channel = "SC", 2, xWavKeyLength)
+            Dim Channel As String = Mid(sLineTrim, 5, 2).ToUpperInvariant()
+            Dim baseCol As Integer = BMSChannelToColumn(Channel)
+            If baseCol = 0 Then Continue For
+
+            If Channel = "01" Then mColumn(xMeasure) += 1
+            Dim xKeyLength As Integer = If(Channel = "03" OrElse Channel = "08" OrElse Channel = "09" OrElse Channel = "SC", 2, xWavKeyLength)
             Dim xKeyZero As String = New String("0"c, xKeyLength)
+            Dim payloadLen As Integer = Len(sLineTrim) - 7
+            Dim totalSlots As Integer = payloadLen \ xKeyLength
+            If totalSlots <= 0 Then Continue For
 
-            For xI1 = 8 To Len(sLineTrim) - xKeyLength + 1 Step xKeyLength   'For all Ks within that line
+            Dim colIdx As Integer = baseCol + If(Channel = "01", mColumn(xMeasure) - 1, 0)
+            Dim isLN As Boolean = IsChannelLongNote(Channel)
+            Dim isHid As Boolean = IsChannelHidden(Channel)
+            Dim isMine As Boolean = IsChannelLandmine(Channel)
+            Dim mBottom As Double = MeasureBottom(xMeasure)
+            Dim mLen As Double = MeasureLength(xMeasure)
+
+            For xI1 = 8 To 8 + (totalSlots - 1) * xKeyLength Step xKeyLength
                 Dim xKeyText As String = Mid(sLineTrim, xI1, xKeyLength)
-                If xKeyText = xKeyZero Then Continue For 'If the K is not zero
+                If xKeyText = xKeyZero Then Continue For
 
-                ReDim Preserve Notes(Notes.Length)
+                Dim parsedNote As New Note()
+                parsedNote.ColumnIndex = colIdx
+                parsedNote.LongNote = isLN
+                parsedNote.Hidden = isHid
+                parsedNote.Landmine = isMine
+                parsedNote.Selected = False
+                parsedNote.VPosition = mBottom + mLen * ((xI1 - 8) \ xKeyLength) / CDbl(totalSlots)
 
-                With Notes(UBound(Notes))
-                    .ColumnIndex = BMSChannelToColumn(Channel) +
-                                        IIf(Channel = "01", 1, 0) * (mColumn(xMeasure) - 1)
-                    .LongNote = IsChannelLongNote(Channel)
-                    .Hidden = IsChannelHidden(Channel)
-                    .Landmine = IsChannelLandmine(Channel)
-                    .Selected = False
-                    .VPosition = MeasureBottom(xMeasure) + MeasureLength(xMeasure) * ((xI1 - 8) / xKeyLength) / ((Len(sLineTrim) - 7) / xKeyLength)
-                    .Value = C36to10(xKeyText) * 10000
+                Dim b36Index As Integer = C36to10(xKeyText)
+                parsedNote.Value = CLng(b36Index) * 10000L
 
-                    If Channel = "03" Then .Value = Convert.ToInt32(xKeyText, 16) * 10000
-                    If Channel = "08" Then .Value = hBPM(C36to10(xKeyText))
-                    If Channel = "09" Then .Value = hSTOP(C36to10(xKeyText))
-                    If Channel = "SC" Then .Value = hSCROLL(C36to10(xKeyText))
-                End With
+                If Channel = "03" Then
+                    Dim hexBpm As Integer = 0
+                    Try
+                        hexBpm = Convert.ToInt32(xKeyText, 16)
+                    Catch ex As Exception
+                        hexBpm = b36Index
+                    End Try
+                    parsedNote.Value = CLng(hexBpm) * 10000L
+                ElseIf Channel = "08" Then
+                    parsedNote.Value = If(b36Index >= 1 AndAlso b36Index <= UBound(hBPM), hBPM(b36Index), 0L)
+                ElseIf Channel = "09" Then
+                    parsedNote.Value = If(b36Index >= 1 AndAlso b36Index <= UBound(hSTOP), hSTOP(b36Index), 0L)
+                ElseIf Channel = "SC" Then
+                    parsedNote.Value = If(b36Index >= 1 AndAlso b36Index <= UBound(hSCROLL), hSCROLL(b36Index), 0L)
+                End If
 
+                noteBuffer.Add(parsedNote)
             Next
         Next
 
+        Notes = noteBuffer.ToArray()
+
         If NTInput Then ConvertBMSE2NT()
 
-        LWAV.Visible = False
-        LWAV.Items.Clear()
-        For xI1 = 1 To UBound(hWAV)
-            LWAV.Items.Add(C10to36(xI1, 3) & ": " & hWAV(xI1))
-        Next
-        LWAV.SelectedIndex = 0
-        LWAV.Visible = True
+        PopulateWavList(True)
 
-        TExpansion.Text = xExpansion
+        TExpansion.Text = xExpansionBuilder.ToString()
 
         SortByVPositionQuick(0, UBound(Notes))
         UpdatePairing()
@@ -354,242 +401,281 @@ AddExpansion:       xExpansion &= sLine & vbCrLf
     End Function
 
     Private Function GenerateHeaderMeta() As String
-        Dim xStrHeader As String = vbCrLf & "*---------------------- HEADER FIELD" & vbCrLf & vbCrLf
-        xStrHeader &= "#PLAYER " & (CHPlayer.SelectedIndex + 1) & vbCrLf
-        xStrHeader &= "#GENRE " & THGenre.Text & vbCrLf
-        xStrHeader &= "#TITLE " & THTitle.Text & vbCrLf
-        xStrHeader &= "#ARTIST " & THArtist.Text & vbCrLf
-        xStrHeader &= "#BPM " & WriteDecimalWithDot(Notes(0).Value / 10000) & vbCrLf
-        xStrHeader &= "#PLAYLEVEL " & THPlayLevel.Text & vbCrLf
-        xStrHeader &= "#RANK " & CHRank.SelectedIndex & vbCrLf
-        xStrHeader &= vbCrLf
-        If THSubTitle.Text <> "" Then xStrHeader &= "#SUBTITLE " & THSubTitle.Text & vbCrLf
-        If THSubArtist.Text <> "" Then xStrHeader &= "#SUBARTIST " & THSubArtist.Text & vbCrLf
-        If THStageFile.Text <> "" Then xStrHeader &= "#STAGEFILE " & THStageFile.Text & vbCrLf
-        If THBanner.Text <> "" Then xStrHeader &= "#BANNER " & THBanner.Text & vbCrLf
-        If THBackBMP.Text <> "" Then xStrHeader &= "#BACKBMP " & THBackBMP.Text & vbCrLf
-        xStrHeader &= vbCrLf
-        If CHDifficulty.SelectedIndex Then xStrHeader &= "#DIFFICULTY " & CHDifficulty.SelectedIndex & vbCrLf
-        If THExRank.Text <> "" Then xStrHeader &= "#DEFEXRANK " & THExRank.Text & vbCrLf
-        If THTotal.Text <> "" Then xStrHeader &= "#TOTAL " & THTotal.Text & vbCrLf
-        If THComment.Text <> "" Then xStrHeader &= "#COMMENT """ & THComment.Text & """" & vbCrLf
-        'If THLnType.Text <> "" Then xStrHeader &= "#LNTYPE " & THLnType.Text & vbCrLf
-        If CHLnObj.SelectedIndex > 0 Then xStrHeader &= "#LNOBJ " & C10to36(CHLnObj.SelectedIndex) & vbCrLf _
-                                     Else xStrHeader &= "#LNTYPE 1" & vbCrLf
-        xStrHeader &= vbCrLf
-        Return xStrHeader
+        Dim sb As New StringBuilder(512)
+        sb.Append(vbCrLf).Append("*---------------------- HEADER FIELD").Append(vbCrLf).Append(vbCrLf)
+        sb.Append("#PLAYER ").Append(CHPlayer.SelectedIndex + 1).Append(vbCrLf)
+        sb.Append("#GENRE ").Append(THGenre.Text).Append(vbCrLf)
+        sb.Append("#TITLE ").Append(THTitle.Text).Append(vbCrLf)
+        sb.Append("#ARTIST ").Append(THArtist.Text).Append(vbCrLf)
+        sb.Append("#BPM ").Append(WriteDecimalWithDot(Notes(0).Value / 10000)).Append(vbCrLf)
+        sb.Append("#PLAYLEVEL ").Append(THPlayLevel.Text).Append(vbCrLf)
+        sb.Append("#RANK ").Append(CHRank.SelectedIndex).Append(vbCrLf)
+        sb.Append(vbCrLf)
+        If THSubTitle.Text <> "" Then sb.Append("#SUBTITLE ").Append(THSubTitle.Text).Append(vbCrLf)
+        If THSubArtist.Text <> "" Then sb.Append("#SUBARTIST ").Append(THSubArtist.Text).Append(vbCrLf)
+        If THStageFile.Text <> "" Then sb.Append("#STAGEFILE ").Append(THStageFile.Text).Append(vbCrLf)
+        If THBanner.Text <> "" Then sb.Append("#BANNER ").Append(THBanner.Text).Append(vbCrLf)
+        If THBackBMP.Text <> "" Then sb.Append("#BACKBMP ").Append(THBackBMP.Text).Append(vbCrLf)
+        sb.Append(vbCrLf)
+        If CHDifficulty.SelectedIndex > 0 Then sb.Append("#DIFFICULTY ").Append(CHDifficulty.SelectedIndex).Append(vbCrLf)
+        If THExRank.Text <> "" Then sb.Append("#DEFEXRANK ").Append(THExRank.Text).Append(vbCrLf)
+        If THTotal.Text <> "" Then sb.Append("#TOTAL ").Append(THTotal.Text).Append(vbCrLf)
+        If THComment.Text <> "" Then sb.Append("#COMMENT """).Append(THComment.Text).Append("""").Append(vbCrLf)
+        If CHLnObj.SelectedIndex > 0 Then
+            sb.Append("#LNOBJ ").Append(C10to36(CHLnObj.SelectedIndex)).Append(vbCrLf)
+        Else
+            sb.Append("#LNTYPE 1").Append(vbCrLf)
+        End If
+        sb.Append(vbCrLf)
+        Return sb.ToString()
     End Function
 
     Private Function GenerateHeaderIndexedData(Optional ByVal wavKeyLength As Integer = 3) As String
-        Dim xStrHeader As String = ""
+        Dim sb As New StringBuilder(4096)
 
         For i = 1 To UBound(hWAV)
-            If Not hWAV(i) = "" Then xStrHeader &= "#WAV" & C10to36(i, wavKeyLength) &
-                                                    " " & hWAV(i) & vbCrLf
+            If Not String.IsNullOrEmpty(hWAV(i)) Then
+                sb.Append("#WAV").Append(C10to36(i, wavKeyLength)).Append(" ").Append(hWAV(i)).Append(vbCrLf)
+            End If
         Next
         For i = 1 To UBound(hBPM)
-            xStrHeader &= "#BPM" &
-                IIf(BPMx1296, C10to36(i), Mid("0" & Hex(i), Len(Hex(i)))) &
-                " " & WriteDecimalWithDot(hBPM(i) / 10000) & vbCrLf
+            Dim hexId As String = Hex(i)
+            sb.Append("#BPM").Append(If(BPMx1296, C10to36(i), Mid("0" & hexId, Len(hexId)))).Append(" ").Append(WriteDecimalWithDot(hBPM(i) / 10000)).Append(vbCrLf)
         Next
         For i = 1 To UBound(hSTOP)
-            xStrHeader &= "#STOP" &
-                IIf(STOPx1296, C10to36(i), Mid("0" & Hex(i), Len(Hex(i)))) &
-                " " & WriteDecimalWithDot(hSTOP(i) / 10000) & vbCrLf
+            Dim hexId As String = Hex(i)
+            sb.Append("#STOP").Append(If(STOPx1296, C10to36(i), Mid("0" & hexId, Len(hexId)))).Append(" ").Append(WriteDecimalWithDot(hSTOP(i) / 10000)).Append(vbCrLf)
         Next
         For i = 1 To UBound(hSCROLL)
-            xStrHeader &= "#SCROLL" &
-                C10to36(i) & " " & WriteDecimalWithDot(hSCROLL(i) / 10000) & vbCrLf
+            sb.Append("#SCROLL").Append(C10to36(i)).Append(" ").Append(WriteDecimalWithDot(hSCROLL(i) / 10000)).Append(vbCrLf)
         Next
 
-        Return xStrHeader
+        Return sb.ToString()
     End Function
 
     Private Sub GetMeasureLimits(MeasureIndex As Integer, ByRef LowerLimit As Integer, ByRef UpperLimit As Integer)
-        Dim NoteCount = UBound(Notes)
-        LowerLimit = 0
+        Dim NoteCount As Integer = UBound(Notes)
+        If NoteCount < 1 Then
+            LowerLimit = 0
+            UpperLimit = 0
+            Exit Sub
+        End If
 
-        For i = 1 To NoteCount  'Collect Ks in the same measure
-            If MeasureAtDisplacement(Notes(i).VPosition) >= MeasureIndex Then
-                LowerLimit = i
-                Exit For
-            End If 'Lower limit found
-        Next
-
-        UpperLimit = 0
-
-        For i = LowerLimit To NoteCount
-            If MeasureAtDisplacement(Notes(i).VPosition) > MeasureIndex Then
-                UpperLimit = i
-                Exit For 'Upper limit found
+        ' Binary search first note with MeasureAtDisplacement(VPosition) >= MeasureIndex
+        Dim lo As Integer = 1
+        Dim hi As Integer = NoteCount
+        Dim foundLower As Integer = 0
+        Do While lo <= hi
+            Dim mid As Integer = (lo + hi) >> 1
+            If MeasureAtDisplacement(Notes(mid).VPosition) >= MeasureIndex Then
+                foundLower = mid
+                hi = mid - 1
+            Else
+                lo = mid + 1
             End If
-        Next
+        Loop
+        LowerLimit = foundLower
 
-        If UpperLimit < LowerLimit Then UpperLimit = NoteCount + 1
+        If LowerLimit = 0 Then
+            UpperLimit = NoteCount + 1
+            LowerLimit = NoteCount + 1
+            Exit Sub
+        End If
+
+        ' Binary search first note with MeasureAtDisplacement(VPosition) > MeasureIndex
+        lo = LowerLimit
+        hi = NoteCount
+        Dim foundUpper As Integer = NoteCount + 1
+        Do While lo <= hi
+            Dim mid As Integer = (lo + hi) >> 1
+            If MeasureAtDisplacement(Notes(mid).VPosition) > MeasureIndex Then
+                foundUpper = mid
+                hi = mid - 1
+            Else
+                lo = mid + 1
+            End If
+        Loop
+        UpperLimit = foundUpper
     End Sub
 
     Private Function GenerateKeyTracks(MeasureIndex As Integer, ByRef hasOverlapping As Boolean, NotesInMeasure() As Note, ByRef xprevNotes() As Note, Optional ByVal wavKeyLength As Integer = 3) As String
-        Dim CurrentBMSChannel As String
-        Dim Ret As String = ""
+        Dim sb As New StringBuilder()
 
-        For Each CurrentBMSChannel In BMSChannelList 'Start rendering other notes
-            Dim relativeMeasurePos(-1) 'Ks in the same column
-            Dim NoteStrings(-1)      'Ks in the same column
+        ' Pre-bucket notes in this measure by BMS channel in a single O(K) pass
+        Dim notesByChannel As New Dictionary(Of String, List(Of Note))(StringComparer.Ordinal)
+        For NoteIndex As Integer = 0 To UBound(NotesInMeasure)
+            Dim currentNote As Note = NotesInMeasure(NoteIndex)
+            Dim ch As String = GetBMSChannelBy(currentNote)
+            If ch = "01" Then Continue For
+            Dim bucket As List(Of Note) = Nothing
+            If Not notesByChannel.TryGetValue(ch, bucket) Then
+                bucket = New List(Of Note)(8)
+                notesByChannel.Add(ch, bucket)
+            End If
+            bucket.Add(currentNote)
+        Next
 
-            ' Background tracks take care of this.
+        If notesByChannel.Count = 0 Then Return ""
+
+        For Each CurrentBMSChannel As String In BMSChannelList
             If CurrentBMSChannel = "01" Then Continue For
 
+            Dim channelNotes As List(Of Note) = Nothing
+            If Not notesByChannel.TryGetValue(CurrentBMSChannel, channelNotes) OrElse channelNotes.Count = 0 Then
+                Continue For
+            End If
 
-            For NoteIndex = 0 To UBound(NotesInMeasure) 'Find Ks in the same column (xI4 is TK index)
+            Dim count As Integer = channelNotes.Count
+            Dim relativeMeasurePos(count - 1) As Double
+            Dim NoteStrings(count - 1) As String
 
-                Dim currentNote As Note = NotesInMeasure(NoteIndex)
-                If GetBMSChannelBy(currentNote) = CurrentBMSChannel Then
+            For idx As Integer = 0 To count - 1
+                Dim currentNote As Note = channelNotes(idx)
+                Dim relPos As Double = currentNote.VPosition - MeasureBottom(MeasureAtDisplacement(currentNote.VPosition))
+                If relPos < 0 Then relPos = 0
+                relativeMeasurePos(idx) = relPos
 
-                    ReDim Preserve relativeMeasurePos(UBound(relativeMeasurePos) + 1)
-                    ReDim Preserve NoteStrings(UBound(NoteStrings) + 1)
-                    relativeMeasurePos(UBound(relativeMeasurePos)) = currentNote.VPosition - MeasureBottom(MeasureAtDisplacement(currentNote.VPosition))
-                    If relativeMeasurePos(UBound(relativeMeasurePos)) < 0 Then relativeMeasurePos(UBound(relativeMeasurePos)) = 0
-
-                    If CurrentBMSChannel = "03" Then 'If integer bpm
-                        NoteStrings(UBound(NoteStrings)) = Mid("0" & Hex(currentNote.Value \ 10000), Len(Hex(currentNote.Value \ 10000)))
-                    ElseIf CurrentBMSChannel = "08" Then 'If bpm requires declaration
-                        Dim BpmIndex
-                        For BpmIndex = 1 To UBound(hBPM) ' find BPM value in existing array
-                            If currentNote.Value = hBPM(BpmIndex) Then Exit For
-                        Next
-                        If BpmIndex > UBound(hBPM) Then ' Didn't find it, add it
-                            ReDim Preserve hBPM(UBound(hBPM) + 1)
-                            hBPM(UBound(hBPM)) = currentNote.Value
-                        End If
-                        NoteStrings(UBound(NoteStrings)) = IIf(BPMx1296, C10to36(BpmIndex), Mid("0" & Hex(BpmIndex), Len(Hex(BpmIndex))))
-                    ElseIf CurrentBMSChannel = "09" Then 'If STOP
-                        Dim StopIndex
-                        For StopIndex = 1 To UBound(hSTOP) ' find STOP value in existing array
-                            If currentNote.Value = hSTOP(StopIndex) Then Exit For
-                        Next
-
-                        If StopIndex > UBound(hSTOP) Then ' Didn't find it, add it
-                            ReDim Preserve hSTOP(UBound(hSTOP) + 1)
-                            hSTOP(UBound(hSTOP)) = currentNote.Value
-                        End If
-                        NoteStrings(UBound(NoteStrings)) = IIf(STOPx1296, C10to36(StopIndex), Mid("0" & Hex(StopIndex), Len(Hex(StopIndex))))
-                    ElseIf CurrentBMSChannel = "SC" Then 'If SCROLL
-                        Dim ScrollIndex
-                        For ScrollIndex = 1 To UBound(hSCROLL) ' find SCROLL value in existing array
-                            If currentNote.Value = hSCROLL(ScrollIndex) Then Exit For
-                        Next
-
-                        If ScrollIndex > UBound(hSCROLL) Then ' Didn't find it, add it
-                            ReDim Preserve hSCROLL(UBound(hSCROLL) + 1)
-                            hSCROLL(UBound(hSCROLL)) = currentNote.Value
-                        End If
-                        NoteStrings(UBound(NoteStrings)) = C10to36(ScrollIndex)
-                    Else
-                        NoteStrings(UBound(NoteStrings)) = C10to36(currentNote.Value \ 10000, wavKeyLength)
+                If CurrentBMSChannel = "03" Then
+                    Dim hexVal As String = Hex(currentNote.Value \ 10000)
+                    NoteStrings(idx) = Mid("0" & hexVal, Len(hexVal))
+                ElseIf CurrentBMSChannel = "08" Then
+                    Dim BpmIndex As Integer
+                    For BpmIndex = 1 To UBound(hBPM)
+                        If currentNote.Value = hBPM(BpmIndex) Then Exit For
+                    Next
+                    If BpmIndex > UBound(hBPM) Then
+                        ReDim Preserve hBPM(UBound(hBPM) + 1)
+                        hBPM(UBound(hBPM)) = currentNote.Value
                     End If
+                    Dim hexIdx As String = Hex(BpmIndex)
+                    NoteStrings(idx) = If(BPMx1296, C10to36(BpmIndex), Mid("0" & hexIdx, Len(hexIdx)))
+                ElseIf CurrentBMSChannel = "09" Then
+                    Dim StopIndex As Integer
+                    For StopIndex = 1 To UBound(hSTOP)
+                        If currentNote.Value = hSTOP(StopIndex) Then Exit For
+                    Next
+                    If StopIndex > UBound(hSTOP) Then
+                        ReDim Preserve hSTOP(UBound(hSTOP) + 1)
+                        hSTOP(UBound(hSTOP)) = currentNote.Value
+                    End If
+                    Dim hexIdx As String = Hex(StopIndex)
+                    NoteStrings(idx) = If(STOPx1296, C10to36(StopIndex), Mid("0" & hexIdx, Len(hexIdx)))
+                ElseIf CurrentBMSChannel = "SC" Then
+                    Dim ScrollIndex As Integer
+                    For ScrollIndex = 1 To UBound(hSCROLL)
+                        If currentNote.Value = hSCROLL(ScrollIndex) Then Exit For
+                    Next
+                    If ScrollIndex > UBound(hSCROLL) Then
+                        ReDim Preserve hSCROLL(UBound(hSCROLL) + 1)
+                        hSCROLL(UBound(hSCROLL)) = currentNote.Value
+                    End If
+                    NoteStrings(idx) = C10to36(ScrollIndex)
+                Else
+                    NoteStrings(idx) = C10to36(currentNote.Value \ 10000, wavKeyLength)
                 End If
             Next
 
-            If relativeMeasurePos.Length = 0 Then Continue For
-
-            Dim xKeyLength As Integer = IIf(CurrentBMSChannel = "03" OrElse CurrentBMSChannel = "08" OrElse CurrentBMSChannel = "09" OrElse CurrentBMSChannel = "SC", 2, wavKeyLength)
+            Dim xKeyLength As Integer = If(CurrentBMSChannel = "03" OrElse CurrentBMSChannel = "08" OrElse CurrentBMSChannel = "09" OrElse CurrentBMSChannel = "SC", 2, wavKeyLength)
             Dim xKeyZero As String = New String("0"c, xKeyLength)
 
             Dim xGCD As Double = MeasureLength(MeasureIndex)
-            For i = 0 To UBound(relativeMeasurePos)        'find greatest common divisor
+            For i As Integer = 0 To UBound(relativeMeasurePos)
                 If relativeMeasurePos(i) > 0 Then xGCD = GCD(xGCD, relativeMeasurePos(i))
             Next
 
-            Dim xStrKey() As String
-            ReDim xStrKey(CInt(MeasureLength(MeasureIndex) / xGCD) - 1)
-            For i = 0 To UBound(xStrKey)           'assign zero to all keys
+            Dim xStrKey(CInt(MeasureLength(MeasureIndex) / xGCD) - 1) As String
+            For i As Integer = 0 To UBound(xStrKey)
                 xStrKey(i) = xKeyZero
             Next
 
-            For i = 0 To UBound(relativeMeasurePos)        'assign K texts
-                If CInt(relativeMeasurePos(i) / xGCD) > UBound(xStrKey) Then
+            For i As Integer = 0 To UBound(relativeMeasurePos)
+                Dim slot As Integer = CInt(relativeMeasurePos(i) / xGCD)
+                If slot > UBound(xStrKey) Then
                     ReDim Preserve xprevNotes(UBound(xprevNotes) + 1)
                     With xprevNotes(UBound(xprevNotes))
-                        .ColumnIndex = BMSChannelToColumn(BMSChannelList(CurrentBMSChannel))
-                        .LongNote = IsChannelLongNote(BMSChannelList(CurrentBMSChannel))
-                        .Hidden = IsChannelHidden(BMSChannelList(CurrentBMSChannel))
-                        .VPosition = MeasureBottom(MeasureIndex)
-                        .Value = C36to10(NoteStrings(i)) * 10000
+                        .ColumnIndex = BMSChannelToColumn(CurrentBMSChannel)
+                        .LongNote = IsChannelLongNote(CurrentBMSChannel)
+                        .Hidden = IsChannelHidden(CurrentBMSChannel)
+                        .Landmine = IsChannelLandmine(CurrentBMSChannel)
+                        .VPosition = MeasureBottom(Math.Min(MeasureIndex + 1, UBound(MeasureBottom)))
+                        .Value = C36to10(NoteStrings(i)) * 10000L
                     End With
-                    If BMSChannelList(CurrentBMSChannel) = "08" Then _
-                        xprevNotes(UBound(xprevNotes)).Value = IIf(BPMx1296, hBPM(C36to10(NoteStrings(i))), hBPM(Convert.ToInt32(NoteStrings(i), 16)))
-                    If BMSChannelList(CurrentBMSChannel) = "09" Then _
-                        xprevNotes(UBound(xprevNotes)).Value = IIf(STOPx1296, hSTOP(C36to10(NoteStrings(i))), hSTOP(Convert.ToInt32(NoteStrings(i), 16)))
-                    If BMSChannelList(CurrentBMSChannel) = "SC" Then _
+                    If CurrentBMSChannel = "03" Then _
+                        xprevNotes(UBound(xprevNotes)).Value = CLng(Convert.ToInt32(NoteStrings(i), 16)) * 10000L
+                    If CurrentBMSChannel = "08" Then _
+                        xprevNotes(UBound(xprevNotes)).Value = If(BPMx1296, hBPM(C36to10(NoteStrings(i))), hBPM(Convert.ToInt32(NoteStrings(i), 16)))
+                    If CurrentBMSChannel = "09" Then _
+                        xprevNotes(UBound(xprevNotes)).Value = If(STOPx1296, hSTOP(C36to10(NoteStrings(i))), hSTOP(Convert.ToInt32(NoteStrings(i), 16)))
+                    If CurrentBMSChannel = "SC" Then _
                         xprevNotes(UBound(xprevNotes)).Value = hSCROLL(C36to10(NoteStrings(i)))
                     Continue For
                 End If
-                If xStrKey(CInt(relativeMeasurePos(i) / xGCD)) <> xKeyZero Then
+                If xStrKey(slot) <> xKeyZero Then
                     hasOverlapping = True
                 End If
 
-                xStrKey(CInt(relativeMeasurePos(i) / xGCD)) = NoteStrings(i)
+                xStrKey(slot) = NoteStrings(i)
             Next
 
-            Ret &= "#" & Add3Zeros(MeasureIndex) & CurrentBMSChannel & ":" & Join(xStrKey, "") & vbCrLf
+            sb.Append("#").Append(Add3Zeros(MeasureIndex)).Append(CurrentBMSChannel).Append(":").Append(String.Join("", xStrKey)).Append(vbCrLf)
         Next
 
-        Return Ret
+        Return sb.ToString()
     End Function
 
     Private Function GenerateBackgroundTracks(MeasureIndex As Integer, ByRef hasOverlapping As Boolean, NotesInMeasure() As Note, GreatestColumn As Integer, ByRef xprevNotes() As Note, Optional ByVal wavKeyLength As Integer = 3) As String
-        Dim relativeNotePositions() As Double 'Ks in the same column
-        Dim noteStrings() As String    'Ks in the same column
-        Dim Ret As String = ""
+        If GreatestColumn < niB Then Return ""
 
-        For ColIndex = niB To GreatestColumn 'Start rendering B notes (xI3 is columnindex)
-            ReDim relativeNotePositions(-1) 'Ks in the same column
-            ReDim noteStrings(-1)      'Ks in the same column
+        Dim sb As New StringBuilder()
+        Dim xKeyZero As String = New String("0"c, wavKeyLength)
 
-            For I = 0 To UBound(NotesInMeasure) 'Find Ks in the same column (xI4 is TK index)
+        For ColIndex As Integer = niB To GreatestColumn
+            Dim colNotes As New List(Of Note)(8)
+            For I As Integer = 0 To UBound(NotesInMeasure)
                 If NotesInMeasure(I).ColumnIndex = ColIndex Then
-
-                    ReDim Preserve relativeNotePositions(UBound(relativeNotePositions) + 1)
-                    ReDim Preserve noteStrings(UBound(noteStrings) + 1)
-
-                    relativeNotePositions(UBound(relativeNotePositions)) = NotesInMeasure(I).VPosition - MeasureBottom(MeasureAtDisplacement(NotesInMeasure(I).VPosition))
-                    If relativeNotePositions(UBound(relativeNotePositions)) < 0 Then relativeNotePositions(UBound(relativeNotePositions)) = 0
-
-                    noteStrings(UBound(noteStrings)) = C10to36(NotesInMeasure(I).Value \ 10000, wavKeyLength)
+                    colNotes.Add(NotesInMeasure(I))
                 End If
             Next
 
+            ' Preserve positional #mmm01: lines up to GreatestColumn even when an intermediate B-lane is empty in this measure
+            Dim relativeNotePositions(colNotes.Count - 1) As Double
+            Dim noteStrings(colNotes.Count - 1) As String
+            For idx As Integer = 0 To colNotes.Count - 1
+                Dim relPos As Double = colNotes(idx).VPosition - MeasureBottom(MeasureAtDisplacement(colNotes(idx).VPosition))
+                If relPos < 0 Then relPos = 0
+                relativeNotePositions(idx) = relPos
+                noteStrings(idx) = C10to36(colNotes(idx).Value \ 10000, wavKeyLength)
+            Next
+
             Dim xGCD As Double = MeasureLength(MeasureIndex)
-            For i = 0 To UBound(relativeNotePositions)        'find greatest common divisor
+            For i As Integer = 0 To UBound(relativeNotePositions)
                 If relativeNotePositions(i) > 0 Then xGCD = GCD(xGCD, relativeNotePositions(i))
             Next
 
             Dim xStrKey(CInt(MeasureLength(MeasureIndex) / xGCD) - 1) As String
-            For i = 0 To UBound(xStrKey)           'assign zero to all keys
-                xStrKey(i) = New String("0"c, wavKeyLength)
+            For i As Integer = 0 To UBound(xStrKey)
+                xStrKey(i) = xKeyZero
             Next
 
-            For i = 0 To UBound(relativeNotePositions)        'assign K texts
-                If CInt(relativeNotePositions(i) / xGCD) > UBound(xStrKey) Then
-
+            For i As Integer = 0 To UBound(relativeNotePositions)
+                Dim slot As Integer = CInt(relativeNotePositions(i) / xGCD)
+                If slot > UBound(xStrKey) Then
                     ReDim Preserve xprevNotes(UBound(xprevNotes) + 1)
-
                     With xprevNotes(UBound(xprevNotes))
                         .ColumnIndex = ColIndex
-                        .VPosition = MeasureBottom(MeasureIndex)
-                        .Value = C36to10(noteStrings(i)) * 10000
+                        .VPosition = MeasureBottom(Math.Min(MeasureIndex + 1, UBound(MeasureBottom)))
+                        .Value = C36to10(noteStrings(i)) * 10000L
                     End With
-
                     Continue For
                 End If
-                If xStrKey(CInt(relativeNotePositions(i) / xGCD)) <> New String("0"c, wavKeyLength) Then hasOverlapping = True
-                xStrKey(CInt(relativeNotePositions(i) / xGCD)) = noteStrings(i)
+                If xStrKey(slot) <> xKeyZero Then hasOverlapping = True
+                xStrKey(slot) = noteStrings(i)
             Next
 
-            Ret &= "#" & Add3Zeros(MeasureIndex) & "01:" & Join(xStrKey, "") & vbCrLf
+            sb.Append("#").Append(Add3Zeros(MeasureIndex)).Append("01:").Append(String.Join("", xStrKey)).Append(vbCrLf)
         Next
 
-        Return Ret
+        Return sb.ToString()
     End Function
 
     Private Function OpenSM(ByVal xStrAll As String) As Boolean
@@ -635,10 +721,11 @@ AddExpansion:       xExpansion &= sLine & vbCrLf
         With Notes(0)
             .ColumnIndex = niBPM
             .VPosition = -1
-            '.LongNote = False
-            '.Selected = False
             .Value = 1200000
         End With
+
+        Dim smNoteBuffer As New List(Of Note)(512)
+        smNoteBuffer.Add(Notes(0))
 
         For Each sL In xStrLine
             If UCase(sL).StartsWith("#TITLE:") Then
@@ -661,21 +748,21 @@ AddExpansion:       xExpansion &= sLine & vbCrLf
                 Dim xVal2 As Double
 
                 For xI1 As Integer = 0 To UBound(xItem)
-                    xVal1 = Mid(xItem(xI1), 1, InStr(xItem(xI1), "=") - 1)
-                    xVal2 = Mid(xItem(xI1), InStr(xItem(xI1), "=") + 1)
+                    Dim eqPos As Integer = InStr(xItem(xI1), "=")
+                    If eqPos <= 1 Then Continue For
+                    xVal1 = Val(Mid(xItem(xI1), 1, eqPos - 1))
+                    xVal2 = Val(Mid(xItem(xI1), eqPos + 1))
 
                     If xVal1 <> 0 Then
-                        ReDim Preserve Notes(Notes.Length)
-                        With Notes(UBound(Notes))
-                            .ColumnIndex = niBPM
-                            '.LongNote = False
-                            '.Hidden = False
-                            '.Selected = False
-                            .VPosition = xVal1 * 48
-                            .Value = xVal2 * 10000
-                        End With
+                        Dim bpmNote As New Note()
+                        bpmNote.ColumnIndex = niBPM
+                        bpmNote.VPosition = xVal1 * 48
+                        bpmNote.Value = CLng(xVal2 * 10000)
+                        smNoteBuffer.Add(bpmNote)
                     Else
-                        Notes(0).Value = xVal2 * 10000
+                        Dim baseNote As Note = smNoteBuffer(0)
+                        baseNote.Value = CLng(xVal2 * 10000)
+                        smNoteBuffer(0) = baseNote
                     End If
                 Next
 
@@ -698,69 +785,36 @@ AddExpansion:       xExpansion &= sLine & vbCrLf
                     xM(xI1) = xM(xI1).Trim
                 Next
 
+                Dim smCols() As Integer = {niA1, niA2, niA3, niA4}
                 For xI1 As Integer = 0 To UBound(xM)
-                    For xI2 As Integer = 0 To Len(xM(xI1)) - 1 Step 4
-                        If xM(xI1)(xI2) <> "0" Then
-                            ReDim Preserve Notes(Notes.Length)
-                            With Notes(UBound(Notes))
-                                .ColumnIndex = niA1
-                                .LongNote = xM(xI1)(xI2) = "2" Or xM(xI1)(xI2) = "3"
-                                '.Hidden = False
-                                '.Selected = False
-                                .VPosition = (192 \ (Len(xM(xI1)) \ 4)) * xI2 \ 4 + xI1 * 192
-                                .Value = 10000
-                            End With
-                        End If
-                        If xM(xI1)(xI2 + 1) <> "0" Then
-                            ReDim Preserve Notes(Notes.Length)
-                            With Notes(UBound(Notes))
-                                .ColumnIndex = niA2
-                                .LongNote = xM(xI1)(xI2 + 1) = "2" Or xM(xI1)(xI2 + 1) = "3"
-                                '.Hidden = False
-                                '.Selected = False
-                                .VPosition = (192 \ (Len(xM(xI1)) \ 4)) * xI2 \ 4 + xI1 * 192
-                                .Value = 10000
-                            End With
-                        End If
-                        If xM(xI1)(xI2 + 2) <> "0" Then
-                            ReDim Preserve Notes(Notes.Length)
-                            With Notes(UBound(Notes))
-                                .ColumnIndex = niA3
-                                .LongNote = xM(xI1)(xI2 + 2) = "2" Or xM(xI1)(xI2 + 2) = "3"
-                                '.Hidden = False
-                                '.Selected = False
-                                .VPosition = (192 \ (Len(xM(xI1)) \ 4)) * xI2 \ 4 + xI1 * 192
-                                .Value = 10000
-                            End With
-                        End If
-                        If xM(xI1)(xI2 + 3) <> "0" Then
-                            ReDim Preserve Notes(Notes.Length)
-                            With Notes(UBound(Notes))
-                                .ColumnIndex = niA4
-                                .LongNote = xM(xI1)(xI2 + 3) = "2" Or xM(xI1)(xI2 + 3) = "3"
-                                '.Hidden = False
-                                '.Selected = False
-                                .VPosition = (192 \ (Len(xM(xI1)) \ 4)) * xI2 \ 4 + xI1 * 192
-                                .Value = 10000
-                            End With
-                        End If
+                    Dim measureRows As Integer = Len(xM(xI1)) \ 4
+                    If measureRows <= 0 Then Continue For
+                    For xI2 As Integer = 0 To (measureRows - 1) * 4 Step 4
+                        Dim rowVPos As Double = (192.0R / measureRows) * (xI2 \ 4) + xI1 * 192.0R
+                        For lane As Integer = 0 To 3
+                            Dim ch As Char = xM(xI1)(xI2 + lane)
+                            If ch <> "0"c Then
+                                Dim smNote As New Note()
+                                smNote.ColumnIndex = smCols(lane)
+                                smNote.LongNote = (ch = "2"c OrElse ch = "3"c)
+                                smNote.VPosition = rowVPos
+                                smNote.Value = 10000
+                                smNoteBuffer.Add(smNote)
+                            End If
+                        Next
                     Next
                 Next
 Jump1:
             End If
         Next
 
+        Notes = smNoteBuffer.ToArray()
+
         If NTInput Then ConvertBMSE2NT()
 
-        LWAV.Visible = False
-        LWAV.Items.Clear()
-        For xI1 As Integer = 1 To UBound(hWAV)
-            LWAV.Items.Add(C10to36(xI1, 3) & ": " & hWAV(xI1))
-        Next
-        LWAV.SelectedIndex = 0
-        LWAV.Visible = True
+        PopulateWavList(True)
 
-        THBPM.Value = Notes(0).Value / 10000
+        THBPM.SetValClamped(CDec(Notes(0).Value / 10000.0R))
         SortByVPositionQuick(0, UBound(Notes))
         UpdatePairing()
         CalculateTotalPlayableNotes()
@@ -774,207 +828,211 @@ Jump1:
     Private Sub OpeniBMSC(ByVal Path As String)
         KMouseOver = -1
 
-        Dim br As New BinaryReader(New FileStream(Path, FileMode.Open, FileAccess.Read), System.Text.Encoding.Unicode)
+        Using fs As New FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
+              br As New BinaryReader(fs, System.Text.Encoding.Unicode)
 
-        If br.ReadInt32 <> &H534D4269 Then GoTo EndOfSub
-        If br.ReadByte <> CByte(&H43) Then GoTo EndOfSub
-        Dim xMajor As Integer = br.ReadByte
-        Dim xMinor As Integer = br.ReadByte
-        Dim xBuild As Integer = br.ReadByte
+            If br.ReadInt32 <> &H534D4269 Then GoTo EndOfSub
+            If br.ReadByte <> CByte(&H43) Then GoTo EndOfSub
+            Dim xMajor As Integer = br.ReadByte
+            Dim xMinor As Integer = br.ReadByte
+            Dim xBuild As Integer = br.ReadByte
 
-        ClearUndo()
-        ReDim Notes(0)
-        ReDim mColumn(999)
-        ReDim hWAV(MaxWavIndex)
-        Me.InitializeNewBMS()
-        Me.InitializeOpenBMS()
+            ClearUndo()
+            ReDim Notes(0)
+            ReDim mColumn(999)
+            ReDim hWAV(MaxWavIndex)
+            Me.InitializeNewBMS()
+            Me.InitializeOpenBMS()
 
-        With Notes(0)
-            .ColumnIndex = niBPM
-            .VPosition = -1
-            '.LongNote = False
-            '.Selected = False
-            .Value = 1200000
-        End With
+            With Notes(0)
+                .ColumnIndex = niBPM
+                .VPosition = -1
+                .Value = 1200000
+            End With
 
-        Do Until br.BaseStream.Position >= br.BaseStream.Length
-            Dim BlockID As Integer = br.ReadInt32()
+            Do Until br.BaseStream.Position >= br.BaseStream.Length
+                Dim BlockID As Integer = br.ReadInt32()
 
-            Select Case BlockID
+                Select Case BlockID
 
-                Case &H66657250     'Preferences
-                    Dim xPref As Integer = br.ReadInt32
+                    Case &H66657250     'Preferences
+                        Dim xPref As Integer = br.ReadInt32
 
-                    NTInput = xPref And &H1
-                    TBNTInput.Checked = NTInput
-                    mnNTInput.Checked = NTInput
-                    POBLong.Enabled = Not NTInput
-                    POBLongShort.Enabled = Not NTInput
+                        NTInput = CBool(xPref And &H1)
+                        TBNTInput.Checked = NTInput
+                        mnNTInput.Checked = NTInput
+                        POBLong.Enabled = Not NTInput
+                        POBLongShort.Enabled = Not NTInput
 
-                    ErrorCheck = xPref And &H2
-                    TBErrorCheck.Checked = ErrorCheck
-                    TBErrorCheck_Click(TBErrorCheck, New System.EventArgs)
+                        ErrorCheck = CBool(xPref And &H2)
+                        TBErrorCheck.Checked = ErrorCheck
+                        TBErrorCheck_Click(TBErrorCheck, New System.EventArgs)
 
-                    PreviewOnClick = xPref And &H4
-                    TBPreviewOnClick.Checked = PreviewOnClick
-                    TBPreviewOnClick_Click(TBPreviewOnClick, New System.EventArgs)
+                        PreviewOnClick = CBool(xPref And &H4)
+                        TBPreviewOnClick.Checked = PreviewOnClick
+                        TBPreviewOnClick_Click(TBPreviewOnClick, New System.EventArgs)
 
-                    ShowFileName = xPref And &H8
-                    TBShowFileName.Checked = ShowFileName
-                    TBShowFileName_Click(TBShowFileName, New System.EventArgs)
+                        ShowFileName = CBool(xPref And &H8)
+                        TBShowFileName.Checked = ShowFileName
+                        TBShowFileName_Click(TBShowFileName, New System.EventArgs)
 
-                    mnSMenu.Checked = xPref And &H100
-                    mnSTB.Checked = xPref And &H200
-                    mnSOP.Checked = xPref And &H400
-                    mnSStatus.Checked = xPref And &H800
-                    mnSLSplitter.Checked = xPref And &H1000
-                    mnSRSplitter.Checked = xPref And &H2000
+                        mnSMenu.Checked = CBool(xPref And &H100)
+                        mnSTB.Checked = CBool(xPref And &H200)
+                        mnSOP.Checked = CBool(xPref And &H400)
+                        mnSStatus.Checked = CBool(xPref And &H800)
+                        mnSLSplitter.Checked = CBool(xPref And &H1000)
+                        mnSRSplitter.Checked = CBool(xPref And &H2000)
 
-                    CGShow.Checked = xPref And &H4000
-                    CGShowS.Checked = xPref And &H8000
-                    CGShowBG.Checked = xPref And &H10000
-                    CGShowM.Checked = xPref And &H20000
-                    CGShowMB.Checked = xPref And &H40000
-                    CGShowV.Checked = xPref And &H80000
-                    CGShowC.Checked = xPref And &H100000
-                    CGBLP.Checked = xPref And &H200000
-                    CGSTOP.Checked = xPref And &H400000
-                    CGSCROLL.Checked = xPref And &H20000000
-                    CGBPM.Checked = xPref And &H800000
+                        CGShow.Checked = CBool(xPref And &H4000)
+                        CGShowS.Checked = CBool(xPref And &H8000)
+                        CGShowBG.Checked = CBool(xPref And &H10000)
+                        CGShowM.Checked = CBool(xPref And &H20000)
+                        CGShowMB.Checked = CBool(xPref And &H40000)
+                        CGShowV.Checked = CBool(xPref And &H80000)
+                        CGShowC.Checked = CBool(xPref And &H100000)
+                        CGBLP.Checked = CBool(xPref And &H200000)
+                        CGSTOP.Checked = CBool(xPref And &H400000)
+                        CGSCROLL.Checked = CBool(xPref And &H20000000)
+                        CGBPM.Checked = CBool(xPref And &H800000)
 
-                    CGSnap.Checked = xPref And &H1000000
-                    CGDisableVertical.Checked = xPref And &H2000000
-                    cVSLockL.Checked = xPref And &H4000000
-                    cVSLock.Checked = xPref And &H8000000
-                    cVSLockR.Checked = xPref And &H10000000
+                        CGSnap.Checked = CBool(xPref And &H1000000)
+                        CGDisableVertical.Checked = CBool(xPref And &H2000000)
+                        cVSLockL.Checked = CBool(xPref And &H4000000)
+                        cVSLock.Checked = CBool(xPref And &H8000000)
+                        cVSLockR.Checked = CBool(xPref And &H10000000)
 
-                    CGDivide.Value = br.ReadInt32
-                    CGSub.Value = br.ReadInt32
-                    gSlash = br.ReadInt32
-                    CGHeight.Value = br.ReadSingle
-                    CGWidth.Value = br.ReadSingle
-                    CGB.Value = br.ReadInt32
+                        CGDivide.SetValClamped(br.ReadInt32)
+                        CGSub.SetValClamped(br.ReadInt32)
+                        gSlash = br.ReadInt32
+                        CGHeight.SetValClamped(CDec(br.ReadSingle))
+                        CGWidth.SetValClamped(CDec(br.ReadSingle))
+                        CGB.SetValClamped(br.ReadInt32)
 
-                Case &H64616548     'Header
-                    THTitle.Text = br.ReadString
-                    THArtist.Text = br.ReadString
-                    THGenre.Text = br.ReadString
-                    Notes(0).Value = br.ReadInt64
-                    Dim xPlayerRank As Integer = br.ReadByte
-                    THPlayLevel.Text = br.ReadString
+                    Case &H64616548     'Header
+                        THTitle.Text = br.ReadString
+                        THArtist.Text = br.ReadString
+                        THGenre.Text = br.ReadString
+                        Notes(0).Value = br.ReadInt64
+                        Dim xPlayerRank As Integer = br.ReadByte
+                        THPlayLevel.Text = br.ReadString
 
-                    CHPlayer.SelectedIndex = xPlayerRank And &HF
-                    CHRank.SelectedIndex = xPlayerRank >> 4
+                        Dim pIdx As Integer = xPlayerRank And &HF
+                        Dim rIdx As Integer = xPlayerRank >> 4
+                        If pIdx >= 0 AndAlso pIdx < CHPlayer.Items.Count Then CHPlayer.SelectedIndex = pIdx
+                        If rIdx >= 0 AndAlso rIdx < CHRank.Items.Count Then CHRank.SelectedIndex = rIdx
 
-                    THSubTitle.Text = br.ReadString
-                    THSubArtist.Text = br.ReadString
-                    'THMaker.Text = br.ReadString
-                    THStageFile.Text = br.ReadString
-                    THBanner.Text = br.ReadString
-                    THBackBMP.Text = br.ReadString
-                    'THMidiFile.Text = br.ReadString
-                    CHDifficulty.SelectedIndex = br.ReadByte
-                    THExRank.Text = br.ReadString
-                    THTotal.Text = br.ReadString
-                    'THVolWAV.Text = br.ReadString
-                    THComment.Text = br.ReadString
-                    'THLnType.Text = br.ReadString
-                    CHLnObj.SelectedIndex = br.ReadInt16
+                        THSubTitle.Text = br.ReadString
+                        THSubArtist.Text = br.ReadString
+                        THStageFile.Text = br.ReadString
+                        THBanner.Text = br.ReadString
+                        THBackBMP.Text = br.ReadString
+                        Dim dIdx As Integer = br.ReadByte
+                        If dIdx >= 0 AndAlso dIdx < CHDifficulty.Items.Count Then CHDifficulty.SelectedIndex = dIdx
+                        THExRank.Text = br.ReadString
+                        THTotal.Text = br.ReadString
+                        THComment.Text = br.ReadString
+                        Dim lnIdx As Integer = br.ReadInt16
+                        If lnIdx >= 0 AndAlso lnIdx < CHLnObj.Items.Count Then CHLnObj.SelectedIndex = lnIdx
 
-                Case &H564157       'WAV List
-                    Dim xWAVOptions As Integer = br.ReadByte
-                    WAVMultiSelect = xWAVOptions And &H1
-                    CWAVMultiSelect.Checked = WAVMultiSelect
-                    CWAVMultiSelect_CheckedChanged(CWAVMultiSelect, New EventArgs)
-                    WAVChangeLabel = xWAVOptions And &H2
-                    CWAVChangeLabel.Checked = WAVChangeLabel
-                    CWAVChangeLabel_CheckedChanged(CWAVChangeLabel, New EventArgs)
+                    Case &H564157       'WAV List
+                        Dim xWAVOptions As Integer = br.ReadByte
+                        WAVMultiSelect = CBool(xWAVOptions And &H1)
+                        CWAVMultiSelect.Checked = WAVMultiSelect
+                        CWAVMultiSelect_CheckedChanged(CWAVMultiSelect, New EventArgs)
+                        WAVChangeLabel = CBool(xWAVOptions And &H2)
+                        CWAVChangeLabel.Checked = WAVChangeLabel
+                        CWAVChangeLabel_CheckedChanged(CWAVChangeLabel, New EventArgs)
 
-                    Dim xWAVCount As Integer = br.ReadInt32
-                    For xxi As Integer = 1 To xWAVCount
-                        Dim xI As Integer = br.ReadInt16
-                        hWAV(xI) = br.ReadString
-                    Next
-
-                Case &H74616542     'Beat
-                    nBeatN.Value = br.ReadInt16
-                    nBeatD.Value = br.ReadInt16
-                    'nBeatD.SelectedIndex = br.ReadByte
-
-                    Dim xBeatChangeMode As Integer = br.ReadByte
-                    Dim xBeatChangeList As RadioButton() = {CBeatPreserve, CBeatMeasure, CBeatCut, CBeatScale}
-                    xBeatChangeList(xBeatChangeMode).Checked = True
-                    CBeatPreserve_Click(xBeatChangeList(xBeatChangeMode), New System.EventArgs)
-
-                    Dim xBeatCount As Integer = br.ReadInt32
-                    For xxi As Integer = 1 To xBeatCount
-                        Dim xIndex As Integer = br.ReadInt16
-                        MeasureLength(xIndex) = br.ReadDouble
-                        Dim xRatio As Double = MeasureLength(xIndex) / 192.0R
-                        Dim xxD As Long = GetDenominator(xRatio)
-                        LBeat.Items(xIndex) = Add3Zeros(xIndex) & ": " & xRatio & IIf(xxD > 10000, "", " ( " & CLng(xRatio * xxD) & " / " & xxD & " ) ")
-                    Next
-
-                Case &H6E707845     'Expansion Code
-                    TExpansion.Text = br.ReadString
-
-                Case &H65746F4E     'Note
-                    Dim xNoteUbound As Integer = br.ReadInt32
-                    ReDim Preserve Notes(xNoteUbound)
-                    For i As Integer = 1 To UBound(Notes)
-                        Notes(i).FromBinReader(br)
-                    Next
-
-                Case &H6F646E55     'Undo / Redo Commands
-                    Dim URCount As Integer = br.ReadInt32   'Should be 100
-                    sI = br.ReadInt32
-
-                    For xI As Integer = 0 To 99
-                        Dim xUndoCount As Integer = br.ReadInt32
-                        Dim xBaseUndo As New UndoRedo.Void
-                        Dim xIteratorUndo As UndoRedo.LinkedURCmd = xBaseUndo
-
-                        For xxj As Integer = 1 To xUndoCount
-                            Dim xByteLen As Integer = br.ReadInt32
-                            Dim xByte() As Byte = br.ReadBytes(xByteLen)
-                            xIteratorUndo.Next = UndoRedo.fromBytes(xByte)
-                            xIteratorUndo = xIteratorUndo.Next
+                        Dim xWAVCount As Integer = br.ReadInt32
+                        For xxi As Integer = 1 To xWAVCount
+                            Dim xI As Integer = CInt(br.ReadUInt16())
+                            Dim wavStr As String = br.ReadString
+                            If xI >= 1 AndAlso xI <= UBound(hWAV) Then hWAV(xI) = wavStr
                         Next
 
-                        sUndo(xI) = xBaseUndo.Next
+                    Case &H74616542     'Beat
+                        nBeatN.SetValClamped(br.ReadInt16)
+                        nBeatD.SetValClamped(br.ReadInt16)
 
-                        Dim xRedoCount As Integer = br.ReadInt32
-                        Dim xBaseRedo As New UndoRedo.Void
-                        Dim xIteratorRedo As UndoRedo.LinkedURCmd = xBaseRedo
-                        For xxj As Integer = 1 To xRedoCount
-                            Dim xByteLen As Integer = br.ReadInt32
-                            Dim xByte() As Byte = br.ReadBytes(xByteLen)
-                            xIteratorRedo.Next = UndoRedo.fromBytes(xByte)
-                            xIteratorRedo = xIteratorRedo.Next
+                        Dim xBeatChangeMode As Integer = br.ReadByte
+                        Dim xBeatChangeList As RadioButton() = {CBeatPreserve, CBeatMeasure, CBeatCut, CBeatScale}
+                        If xBeatChangeMode >= 0 AndAlso xBeatChangeMode < xBeatChangeList.Length Then
+                            xBeatChangeList(xBeatChangeMode).Checked = True
+                            CBeatPreserve_Click(xBeatChangeList(xBeatChangeMode), New System.EventArgs)
+                        End If
+
+                        Dim xBeatCount As Integer = br.ReadInt32
+                        For xxi As Integer = 1 To xBeatCount
+                            Dim xIndex As Integer = br.ReadInt16
+                            Dim mLenVal As Double = br.ReadDouble
+                            If xIndex >= 0 AndAlso xIndex <= UBound(MeasureLength) Then
+                                MeasureLength(xIndex) = mLenVal
+                                Dim xRatio As Double = MeasureLength(xIndex) / 192.0R
+                                Dim xxD As Long = GetDenominator(xRatio)
+                                LBeat.Items(xIndex) = Add3Zeros(xIndex) & ": " & xRatio & If(xxD > 10000, "", " ( " & CLng(xRatio * xxD) & " / " & xxD & " ) ")
+                            End If
                         Next
-                        sRedo(xI) = xBaseRedo.Next
-                    Next
 
-            End Select
-        Loop
+                    Case &H6E707845     'Expansion Code
+                        TExpansion.Text = br.ReadString
+
+                    Case &H65746F4E     'Note
+                        Dim xNoteUbound As Integer = br.ReadInt32
+                        ReDim Preserve Notes(Math.Max(0, xNoteUbound))
+                        For i As Integer = 1 To UBound(Notes)
+                            Notes(i).FromBinReader(br)
+                        Next
+
+                    Case &H6F646E55     'Undo / Redo Commands
+                        Dim URCount As Integer = br.ReadInt32   'Should be 100
+                        sI = Math.Max(0, Math.Min(99, br.ReadInt32))
+
+                        For xI As Integer = 0 To Math.Min(99, URCount - 1)
+                            Dim xUndoCount As Integer = br.ReadInt32
+                            Dim xBaseUndo As New UndoRedo.Void
+                            Dim xIteratorUndo As UndoRedo.LinkedURCmd = xBaseUndo
+
+                            For xxj As Integer = 1 To xUndoCount
+                                Dim xByteLen As Integer = br.ReadInt32
+                                Dim xByte() As Byte = br.ReadBytes(xByteLen)
+                                Dim cmd = UndoRedo.fromBytes(xByte)
+                                If cmd IsNot Nothing Then
+                                    xIteratorUndo.Next = cmd
+                                    xIteratorUndo = xIteratorUndo.Next
+                                End If
+                            Next
+
+                            sUndo(xI) = If(xBaseUndo.Next, New UndoRedo.NoOperation)
+
+                            Dim xRedoCount As Integer = br.ReadInt32
+                            Dim xBaseRedo As New UndoRedo.Void
+                            Dim xIteratorRedo As UndoRedo.LinkedURCmd = xBaseRedo
+                            For xxj As Integer = 1 To xRedoCount
+                                Dim xByteLen As Integer = br.ReadInt32
+                                Dim xByte() As Byte = br.ReadBytes(xByteLen)
+                                Dim cmd = UndoRedo.fromBytes(xByte)
+                                If cmd IsNot Nothing Then
+                                    xIteratorRedo.Next = cmd
+                                    xIteratorRedo = xIteratorRedo.Next
+                                End If
+                            Next
+                            sRedo(xI) = If(xBaseRedo.Next, New UndoRedo.NoOperation)
+                        Next
+
+                End Select
+            Loop
 
 EndOfSub:
-        br.Close()
+        End Using
 
-        TBUndo.Enabled = sUndo(sI).ofType <> UndoRedo.opNoOperation
-        TBRedo.Enabled = sRedo(sIA).ofType <> UndoRedo.opNoOperation
-        mnUndo.Enabled = sUndo(sI).ofType <> UndoRedo.opNoOperation
-        mnRedo.Enabled = sRedo(sIA).ofType <> UndoRedo.opNoOperation
+        TBUndo.Enabled = sUndo(sI) IsNot Nothing AndAlso sUndo(sI).ofType <> UndoRedo.opNoOperation
+        TBRedo.Enabled = sRedo(sIA) IsNot Nothing AndAlso sRedo(sIA).ofType <> UndoRedo.opNoOperation
+        mnUndo.Enabled = TBUndo.Enabled
+        mnRedo.Enabled = TBRedo.Enabled
 
-        LWAV.Visible = False
-        LWAV.Items.Clear()
-        For xI1 As Integer = 1 To UBound(hWAV)
-            LWAV.Items.Add(C10to36(xI1, 3) & ": " & hWAV(xI1))
-        Next
-        LWAV.SelectedIndex = 0
-        LWAV.Visible = True
+        PopulateWavList(True)
 
-        THBPM.Value = Notes(0).Value / 10000
+        THBPM.SetValClamped(CDec(Notes(0).Value / 10000.0R))
         SortByVPositionQuick(0, UBound(Notes))
         UpdatePairing()
         UpdateMeasureBottom()
@@ -990,8 +1048,13 @@ EndOfSub:
         UpdatePairing()
 
         Try
+            Dim dir As String = IO.Path.GetDirectoryName(Path)
+            If Not String.IsNullOrEmpty(dir) AndAlso Not IO.Directory.Exists(dir) Then
+                IO.Directory.CreateDirectory(dir)
+            End If
 
-            Dim bw As New BinaryWriter(New IO.FileStream(Path, FileMode.Create), System.Text.Encoding.Unicode)
+            Using fs As New IO.FileStream(Path, FileMode.Create, FileAccess.Write, FileShare.Read),
+                  bw As New BinaryWriter(fs, System.Text.Encoding.Unicode)
 
             'bw.Write("iBMSC".ToCharArray)
             bw.Write(&H534D4269)
@@ -1157,15 +1220,16 @@ EndOfSub:
 
                 'RedoCommands
                 pRedo = sRedo(i)
-                For xxi As Integer = 1 To countRedo
-                    Dim bRedo() As Byte = pRedo.toBytes
-                    bw.Write(bRedo.Length)
-                    bw.Write(bRedo)
-                    pRedo = pRedo.Next
+                    For xxi As Integer = 1 To countRedo
+                        Dim bRedo() As Byte = pRedo.toBytes
+                        bw.Write(bRedo.Length)
+                        bw.Write(bRedo)
+                        pRedo = pRedo.Next
+                    Next
                 Next
-            Next
 
-            bw.Close()
+                bw.Flush()
+            End Using
 
         Catch ex As Exception
 

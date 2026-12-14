@@ -71,16 +71,17 @@ Public Class diagFind
         TBDelete.Text = Strings.fFind.Delete_
         TBClose.Text = Strings.fFind.Close_
 
-        For xI1 As Integer = 27 To bCol
+        For xI1 As Integer = MainWindow.niB + 1 To bCol
+            Dim slot As Integer = xI1 - MainWindow.niB
             Dim xCB As New CheckBox
             With xCB
                 .Appearance = Appearance.Button
                 .Checked = True
                 .FlatStyle = FlatStyle.System
-                .Location = New Point(((xI1 - 26) Mod 8) * 35 + 3, ((xI1 - 26) \ 8) * 25 + 103)
+                .Location = New Point((slot Mod 8) * 35 + 3, (slot \ 8) * 25 + 102)
                 .Size = New Size(35, 25)
                 .Tag = xI1
-                .Text = "B" & (xI1 - 25).ToString
+                .Text = "B" & (slot + 1).ToString()
                 .TextAlign = ContentAlignment.MiddleCenter
                 .UseVisualStyleBackColor = True
             End With
@@ -95,18 +96,10 @@ Public Class diagFind
     Private Function ValidLabel(ByVal xStr As String) As Boolean
         xStr = UCase(Trim(xStr))
 
-        If Len(xStr) = 0 Then Return False
-        If xStr = "00" Or xStr = "0" Then Return False
-        If Not Len(xStr) = 1 And Not Len(xStr) = 2 Then Return False
-
-        Dim xI3 As Integer = Asc(Mid(xStr, 1, 1))
-        If Not ((xI3 >= 48 And xI3 <= 57) Or (xI3 >= 65 And xI3 <= 90)) Then Return False
-        If Len(xStr) = 2 Then
-            Dim xI4 As Integer = Asc(Mid(xStr, 2, 1))
-            If Not ((xI4 >= 48 And xI4 <= 57) Or (xI4 >= 65 And xI4 <= 90)) Then Return False
-        End If
-        Return True
-        MsgBox(msg2, MsgBoxStyle.Critical, msg1)
+        If Len(xStr) = 0 OrElse Len(xStr) > 3 Then Return False
+        If Not Editor.Functions.IsBase36(xStr) Then Return False
+        Dim idx As Integer = Editor.Functions.C36to10(xStr)
+        Return idx >= 1 AndAlso idx <= Editor.Functions.MaxWavIndex
     End Function
 
     Private Sub lblKeyDown(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyEventArgs)

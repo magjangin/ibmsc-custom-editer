@@ -29,6 +29,7 @@ Partial Class dgStatistics
         Me.Label2 = New System.Windows.Forms.Label
         Me.Label15 = New System.Windows.Forms.Label
         Me.Label1 = New System.Windows.Forms.Label
+        Me.LabelScroll = New System.Windows.Forms.Label
         Me.Label6 = New System.Windows.Forms.Label
         Me.Label7 = New System.Windows.Forms.Label
         Me.Label8 = New System.Windows.Forms.Label
@@ -46,7 +47,7 @@ Partial Class dgStatistics
         Me.OK_Button.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.OK_Button.DialogResult = System.Windows.Forms.DialogResult.Cancel
         Me.OK_Button.FlatStyle = System.Windows.Forms.FlatStyle.System
-        Me.OK_Button.Location = New System.Drawing.Point(381, 188)
+        Me.OK_Button.Location = New System.Drawing.Point(381, 212)
         Me.OK_Button.Name = "OK_Button"
         Me.OK_Button.Size = New System.Drawing.Size(78, 27)
         Me.OK_Button.TabIndex = 0
@@ -70,29 +71,31 @@ Partial Class dgStatistics
         Me.TableLayoutPanel1.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
         Me.TableLayoutPanel1.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
         Me.TableLayoutPanel1.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.Controls.Add(Me.Label2, 5, 0)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label15, 4, 0)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label1, 0, 6)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label6, 0, 1)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label7, 0, 2)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label8, 0, 3)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label9, 0, 4)
-        Me.TableLayoutPanel1.Controls.Add(Me.Label10, 0, 5)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label2, 6, 0)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label15, 5, 0)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label1, 0, 7)
+        Me.TableLayoutPanel1.Controls.Add(Me.LabelScroll, 0, 1)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label6, 0, 2)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label7, 0, 3)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label8, 0, 4)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label9, 0, 5)
+        Me.TableLayoutPanel1.Controls.Add(Me.Label10, 0, 6)
         Me.TableLayoutPanel1.Controls.Add(Me.Label11, 1, 0)
         Me.TableLayoutPanel1.Controls.Add(Me.Label12, 2, 0)
         Me.TableLayoutPanel1.Controls.Add(Me.Label13, 3, 0)
         Me.TableLayoutPanel1.Controls.Add(Me.Label14, 4, 0)
         Me.TableLayoutPanel1.Location = New System.Drawing.Point(64, 12)
         Me.TableLayoutPanel1.Name = "TableLayoutPanel1"
-        Me.TableLayoutPanel1.RowCount = 7
+        Me.TableLayoutPanel1.RowCount = 8
         Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25.0!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 16.66667!))
-        Me.TableLayoutPanel1.Size = New System.Drawing.Size(387, 164)
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14.28571!))
+        Me.TableLayoutPanel1.Size = New System.Drawing.Size(387, 188)
         Me.TableLayoutPanel1.TabIndex = 12
         '
         'Label2
@@ -132,12 +135,25 @@ Partial Class dgStatistics
         Me.Label1.Text = "Total"
         Me.Label1.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         '
+        'LabelScroll
+        '
+        Me.LabelScroll.AutoSize = True
+        Me.LabelScroll.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
+        Me.LabelScroll.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.LabelScroll.Location = New System.Drawing.Point(0, 25)
+        Me.LabelScroll.Margin = New System.Windows.Forms.Padding(0)
+        Me.LabelScroll.Name = "LabelScroll"
+        Me.LabelScroll.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
+        Me.LabelScroll.Size = New System.Drawing.Size(50, 23)
+        Me.LabelScroll.TabIndex = 13
+        Me.LabelScroll.Text = "SCROLL"
+        Me.LabelScroll.TextAlign = System.Drawing.ContentAlignment.MiddleRight
+        '
         'Label6
         '
         Me.Label6.AutoSize = True
-        Me.Label6.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
         Me.Label6.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.Label6.Location = New System.Drawing.Point(0, 25)
+        Me.Label6.Location = New System.Drawing.Point(0, 48)
         Me.Label6.Margin = New System.Windows.Forms.Padding(0)
         Me.Label6.Name = "Label6"
         Me.Label6.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
@@ -149,8 +165,9 @@ Partial Class dgStatistics
         'Label7
         '
         Me.Label7.AutoSize = True
+        Me.Label7.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
         Me.Label7.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.Label7.Location = New System.Drawing.Point(0, 48)
+        Me.Label7.Location = New System.Drawing.Point(0, 71)
         Me.Label7.Margin = New System.Windows.Forms.Padding(0)
         Me.Label7.Name = "Label7"
         Me.Label7.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
@@ -162,9 +179,8 @@ Partial Class dgStatistics
         'Label8
         '
         Me.Label8.AutoSize = True
-        Me.Label8.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
         Me.Label8.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.Label8.Location = New System.Drawing.Point(0, 71)
+        Me.Label8.Location = New System.Drawing.Point(0, 94)
         Me.Label8.Margin = New System.Windows.Forms.Padding(0)
         Me.Label8.Name = "Label8"
         Me.Label8.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
@@ -176,8 +192,9 @@ Partial Class dgStatistics
         'Label9
         '
         Me.Label9.AutoSize = True
+        Me.Label9.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
         Me.Label9.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.Label9.Location = New System.Drawing.Point(0, 94)
+        Me.Label9.Location = New System.Drawing.Point(0, 117)
         Me.Label9.Margin = New System.Windows.Forms.Padding(0)
         Me.Label9.Name = "Label9"
         Me.Label9.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
@@ -189,9 +206,8 @@ Partial Class dgStatistics
         'Label10
         '
         Me.Label10.AutoSize = True
-        Me.Label10.BackColor = System.Drawing.Color.FromArgb(CType(CType(16, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer), CType(CType(0, Byte), Integer))
         Me.Label10.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.Label10.Location = New System.Drawing.Point(0, 117)
+        Me.Label10.Location = New System.Drawing.Point(0, 140)
         Me.Label10.Margin = New System.Windows.Forms.Padding(0)
         Me.Label10.Name = "Label10"
         Me.Label10.Padding = New System.Windows.Forms.Padding(10, 0, 0, 0)
@@ -253,7 +269,7 @@ Partial Class dgStatistics
         Me.AcceptButton = Me.OK_Button
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None
         Me.CancelButton = Me.OK_Button
-        Me.ClientSize = New System.Drawing.Size(482, 230)
+        Me.ClientSize = New System.Drawing.Size(482, 254)
         Me.Controls.Add(Me.TableLayoutPanel1)
         Me.Controls.Add(Me.lIcon)
         Me.Controls.Add(Me.OK_Button)
@@ -274,6 +290,7 @@ Partial Class dgStatistics
     Friend WithEvents OK_Button As System.Windows.Forms.Button
     Friend WithEvents lIcon As System.Windows.Forms.Label
     Friend WithEvents TableLayoutPanel1 As System.Windows.Forms.TableLayoutPanel
+    Friend WithEvents LabelScroll As System.Windows.Forms.Label
     Friend WithEvents Label6 As System.Windows.Forms.Label
     Friend WithEvents Label15 As System.Windows.Forms.Label
     Friend WithEvents Label1 As System.Windows.Forms.Label

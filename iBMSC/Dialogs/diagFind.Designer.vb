@@ -33,6 +33,7 @@ Partial Class diagFind
         Me.vr1 = New System.Windows.Forms.NumericUpDown
         Me.cb1 = New System.Windows.Forms.CheckBox
         Me.cb2 = New System.Windows.Forms.CheckBox
+        Me.cbScroll = New System.Windows.Forms.CheckBox
         Me.cba1 = New System.Windows.Forms.CheckBox
         Me.cba2 = New System.Windows.Forms.CheckBox
         Me.cba3 = New System.Windows.Forms.CheckBox
@@ -130,20 +131,20 @@ Partial Class diagFind
         'lr1
         '
         Me.lr1.Location = New System.Drawing.Point(152, 101)
-        Me.lr1.MaxLength = 2
+        Me.lr1.MaxLength = 3
         Me.lr1.Name = "lr1"
         Me.lr1.Size = New System.Drawing.Size(70, 23)
         Me.lr1.TabIndex = 7
-        Me.lr1.Text = "01"
+        Me.lr1.Text = "001"
         '
         'lr2
         '
         Me.lr2.Location = New System.Drawing.Point(258, 101)
-        Me.lr2.MaxLength = 2
+        Me.lr2.MaxLength = 3
         Me.lr2.Name = "lr2"
         Me.lr2.Size = New System.Drawing.Size(70, 23)
         Me.lr2.TabIndex = 8
-        Me.lr2.Text = "ZZ"
+        Me.lr2.Text = "ZZZ"
         '
         'vr2
         '
@@ -177,7 +178,7 @@ Partial Class diagFind
         Me.cb1.Name = "cb1"
         Me.cb1.Size = New System.Drawing.Size(50, 25)
         Me.cb1.TabIndex = 0
-        Me.cb1.Tag = "1"
+        Me.cb1.Tag = "2"
         Me.cb1.Text = "BPM"
         Me.cb1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cb1.UseVisualStyleBackColor = False
@@ -192,10 +193,25 @@ Partial Class diagFind
         Me.cb2.Name = "cb2"
         Me.cb2.Size = New System.Drawing.Size(50, 25)
         Me.cb2.TabIndex = 1
-        Me.cb2.Tag = "2"
+        Me.cb2.Tag = "3"
         Me.cb2.Text = "STOP"
         Me.cb2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cb2.UseVisualStyleBackColor = True
+        '
+        'cbScroll
+        '
+        Me.cbScroll.Appearance = System.Windows.Forms.Appearance.Button
+        Me.cbScroll.Checked = True
+        Me.cbScroll.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.cbScroll.FlatStyle = System.Windows.Forms.FlatStyle.System
+        Me.cbScroll.Location = New System.Drawing.Point(103, 2)
+        Me.cbScroll.Name = "cbScroll"
+        Me.cbScroll.Size = New System.Drawing.Size(65, 25)
+        Me.cbScroll.TabIndex = 1
+        Me.cbScroll.Tag = "1"
+        Me.cbScroll.Text = "SCROLL"
+        Me.cbScroll.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
+        Me.cbScroll.UseVisualStyleBackColor = True
         '
         'cba1
         '
@@ -207,7 +223,7 @@ Partial Class diagFind
         Me.cba1.Name = "cba1"
         Me.cba1.Size = New System.Drawing.Size(35, 25)
         Me.cba1.TabIndex = 2
-        Me.cba1.Tag = "4"
+        Me.cba1.Tag = "5"
         Me.cba1.Text = "A1"
         Me.cba1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba1.UseVisualStyleBackColor = True
@@ -222,7 +238,7 @@ Partial Class diagFind
         Me.cba2.Name = "cba2"
         Me.cba2.Size = New System.Drawing.Size(35, 25)
         Me.cba2.TabIndex = 3
-        Me.cba2.Tag = "5"
+        Me.cba2.Tag = "6"
         Me.cba2.Text = "A2"
         Me.cba2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba2.UseVisualStyleBackColor = True
@@ -237,7 +253,7 @@ Partial Class diagFind
         Me.cba3.Name = "cba3"
         Me.cba3.Size = New System.Drawing.Size(35, 25)
         Me.cba3.TabIndex = 4
-        Me.cba3.Tag = "6"
+        Me.cba3.Tag = "7"
         Me.cba3.Text = "A3"
         Me.cba3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba3.UseVisualStyleBackColor = True
@@ -252,7 +268,7 @@ Partial Class diagFind
         Me.cba4.Name = "cba4"
         Me.cba4.Size = New System.Drawing.Size(35, 25)
         Me.cba4.TabIndex = 5
-        Me.cba4.Tag = "7"
+        Me.cba4.Tag = "8"
         Me.cba4.Text = "A4"
         Me.cba4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba4.UseVisualStyleBackColor = True
@@ -267,7 +283,7 @@ Partial Class diagFind
         Me.cba5.Name = "cba5"
         Me.cba5.Size = New System.Drawing.Size(35, 25)
         Me.cba5.TabIndex = 6
-        Me.cba5.Tag = "8"
+        Me.cba5.Tag = "9"
         Me.cba5.Text = "A5"
         Me.cba5.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba5.UseVisualStyleBackColor = True
@@ -282,7 +298,7 @@ Partial Class diagFind
         Me.cba6.Name = "cba6"
         Me.cba6.Size = New System.Drawing.Size(35, 25)
         Me.cba6.TabIndex = 7
-        Me.cba6.Tag = "9"
+        Me.cba6.Tag = "10"
         Me.cba6.Text = "A6"
         Me.cba6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba6.UseVisualStyleBackColor = True
@@ -297,7 +313,7 @@ Partial Class diagFind
         Me.cba7.Name = "cba7"
         Me.cba7.Size = New System.Drawing.Size(35, 25)
         Me.cba7.TabIndex = 8
-        Me.cba7.Tag = "10"
+        Me.cba7.Tag = "11"
         Me.cba7.Text = "A7"
         Me.cba7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba7.UseVisualStyleBackColor = True
@@ -312,7 +328,7 @@ Partial Class diagFind
         Me.cba8.Name = "cba8"
         Me.cba8.Size = New System.Drawing.Size(35, 25)
         Me.cba8.TabIndex = 9
-        Me.cba8.Tag = "11"
+        Me.cba8.Tag = "12"
         Me.cba8.Text = "A8"
         Me.cba8.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cba8.UseVisualStyleBackColor = True
@@ -327,7 +343,7 @@ Partial Class diagFind
         Me.cbd1.Name = "cbd1"
         Me.cbd1.Size = New System.Drawing.Size(35, 25)
         Me.cbd1.TabIndex = 10
-        Me.cbd1.Tag = "13"
+        Me.cbd1.Tag = "14"
         Me.cbd1.Text = "D1"
         Me.cbd1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd1.UseVisualStyleBackColor = True
@@ -342,7 +358,7 @@ Partial Class diagFind
         Me.cbd2.Name = "cbd2"
         Me.cbd2.Size = New System.Drawing.Size(35, 25)
         Me.cbd2.TabIndex = 11
-        Me.cbd2.Tag = "14"
+        Me.cbd2.Tag = "15"
         Me.cbd2.Text = "D2"
         Me.cbd2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd2.UseVisualStyleBackColor = True
@@ -357,7 +373,7 @@ Partial Class diagFind
         Me.cbd3.Name = "cbd3"
         Me.cbd3.Size = New System.Drawing.Size(35, 25)
         Me.cbd3.TabIndex = 12
-        Me.cbd3.Tag = "15"
+        Me.cbd3.Tag = "16"
         Me.cbd3.Text = "D3"
         Me.cbd3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd3.UseVisualStyleBackColor = True
@@ -372,7 +388,7 @@ Partial Class diagFind
         Me.cbd4.Name = "cbd4"
         Me.cbd4.Size = New System.Drawing.Size(35, 25)
         Me.cbd4.TabIndex = 13
-        Me.cbd4.Tag = "16"
+        Me.cbd4.Tag = "17"
         Me.cbd4.Text = "D4"
         Me.cbd4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd4.UseVisualStyleBackColor = True
@@ -387,7 +403,7 @@ Partial Class diagFind
         Me.cbd5.Name = "cbd5"
         Me.cbd5.Size = New System.Drawing.Size(35, 25)
         Me.cbd5.TabIndex = 14
-        Me.cbd5.Tag = "17"
+        Me.cbd5.Tag = "18"
         Me.cbd5.Text = "D5"
         Me.cbd5.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd5.UseVisualStyleBackColor = True
@@ -402,7 +418,7 @@ Partial Class diagFind
         Me.cbd6.Name = "cbd6"
         Me.cbd6.Size = New System.Drawing.Size(35, 25)
         Me.cbd6.TabIndex = 15
-        Me.cbd6.Tag = "18"
+        Me.cbd6.Tag = "19"
         Me.cbd6.Text = "D6"
         Me.cbd6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd6.UseVisualStyleBackColor = True
@@ -417,7 +433,7 @@ Partial Class diagFind
         Me.cbd7.Name = "cbd7"
         Me.cbd7.Size = New System.Drawing.Size(35, 25)
         Me.cbd7.TabIndex = 16
-        Me.cbd7.Tag = "19"
+        Me.cbd7.Tag = "20"
         Me.cbd7.Text = "D7"
         Me.cbd7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd7.UseVisualStyleBackColor = True
@@ -432,7 +448,7 @@ Partial Class diagFind
         Me.cbd8.Name = "cbd8"
         Me.cbd8.Size = New System.Drawing.Size(35, 25)
         Me.cbd8.TabIndex = 17
-        Me.cbd8.Tag = "20"
+        Me.cbd8.Tag = "21"
         Me.cbd8.Text = "D8"
         Me.cbd8.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbd8.UseVisualStyleBackColor = True
@@ -447,7 +463,7 @@ Partial Class diagFind
         Me.cb3.Name = "cb3"
         Me.cb3.Size = New System.Drawing.Size(55, 25)
         Me.cb3.TabIndex = 18
-        Me.cb3.Tag = "22"
+        Me.cb3.Tag = "23"
         Me.cb3.Text = "BGA"
         Me.cb3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cb3.UseVisualStyleBackColor = True
@@ -462,7 +478,7 @@ Partial Class diagFind
         Me.cb4.Name = "cb4"
         Me.cb4.Size = New System.Drawing.Size(55, 25)
         Me.cb4.TabIndex = 19
-        Me.cb4.Tag = "23"
+        Me.cb4.Tag = "24"
         Me.cb4.Text = "LAYER"
         Me.cb4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cb4.UseVisualStyleBackColor = True
@@ -477,7 +493,7 @@ Partial Class diagFind
         Me.cb5.Name = "cb5"
         Me.cb5.Size = New System.Drawing.Size(55, 25)
         Me.cb5.TabIndex = 20
-        Me.cb5.Tag = "24"
+        Me.cb5.Tag = "25"
         Me.cb5.Text = "POOR"
         Me.cb5.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cb5.UseVisualStyleBackColor = True
@@ -492,7 +508,7 @@ Partial Class diagFind
         Me.cbb1.Name = "cbb1"
         Me.cbb1.Size = New System.Drawing.Size(35, 25)
         Me.cbb1.TabIndex = 21
-        Me.cbb1.Tag = "26"
+        Me.cbb1.Tag = "27"
         Me.cbb1.Text = "B1"
         Me.cbb1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         Me.cbb1.UseVisualStyleBackColor = True
@@ -503,6 +519,7 @@ Partial Class diagFind
         Me.Panel1.Controls.Add(Me.cb1)
         Me.Panel1.Controls.Add(Me.cbd8)
         Me.Panel1.Controls.Add(Me.cb2)
+        Me.Panel1.Controls.Add(Me.cbScroll)
         Me.Panel1.Controls.Add(Me.cb3)
         Me.Panel1.Controls.Add(Me.cba1)
         Me.Panel1.Controls.Add(Me.cbd7)
@@ -662,11 +679,11 @@ Partial Class diagFind
         'Ttl
         '
         Me.Ttl.Location = New System.Drawing.Point(210, 354)
-        Me.Ttl.MaxLength = 2
+        Me.Ttl.MaxLength = 3
         Me.Ttl.Name = "Ttl"
         Me.Ttl.Size = New System.Drawing.Size(70, 23)
         Me.Ttl.TabIndex = 32
-        Me.Ttl.Text = "01"
+        Me.Ttl.Text = "001"
         '
         'Label8
         '
@@ -885,6 +902,7 @@ Partial Class diagFind
     Friend WithEvents vr1 As System.Windows.Forms.NumericUpDown
     Friend WithEvents cb1 As System.Windows.Forms.CheckBox
     Friend WithEvents cb2 As System.Windows.Forms.CheckBox
+    Friend WithEvents cbScroll As System.Windows.Forms.CheckBox
     Friend WithEvents cba1 As System.Windows.Forms.CheckBox
     Friend WithEvents cba2 As System.Windows.Forms.CheckBox
     Friend WithEvents cba3 As System.Windows.Forms.CheckBox

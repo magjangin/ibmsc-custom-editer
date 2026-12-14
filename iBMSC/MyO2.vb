@@ -8,7 +8,6 @@
 
         Dim xI1 As Integer
         Dim xI2 As Integer
-        Dim xI3 As Integer
 
         'Save undo
         'For xI3 = 1 To UBound(K)
@@ -66,18 +65,18 @@
             Next
         End If
 
-        'Delete BPMs
-        xI1 = 1
-        Do While xI1 <= UBound(Notes)
-            If Notes(xI1).ColumnIndex = niBPM Then
-                For xI3 = xI1 + 1 To UBound(Notes)
-                    Notes(xI3 - 1) = Notes(xI3)
-                Next
-                ReDim Preserve Notes(UBound(Notes) - 1)
-            Else
-                xI1 += 1
+        'Delete BPMs (O(N) single-pass compaction)
+        Dim upperNotes As Integer = UBound(Notes)
+        Dim writeIdx As Integer = 1
+        For readIdx As Integer = 1 To upperNotes
+            If Notes(readIdx).ColumnIndex <> niBPM Then
+                If writeIdx <> readIdx Then Notes(writeIdx) = Notes(readIdx)
+                writeIdx += 1
             End If
-        Loop
+        Next
+        If writeIdx - 1 <> upperNotes Then
+            ReDim Preserve Notes(writeIdx - 1)
+        End If
 
         'Save redo
         'For xI3 = 1 To UBound(K)
