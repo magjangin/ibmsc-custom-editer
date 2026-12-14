@@ -61,16 +61,20 @@ Namespace Editor
         End Function
 
         Public Function EncodingToString(TextEncoding As System.Text.Encoding) As String
-            If TextEncoding Is System.Text.Encoding.Default Then Return "System Ansi"
-            If TextEncoding Is System.Text.Encoding.Unicode Then Return "Little Endian UTF16"
-            If TextEncoding Is System.Text.Encoding.ASCII Then Return "ASCII"
-            If TextEncoding Is System.Text.Encoding.BigEndianUnicode Then Return "Big Endian UTF16"
-            If TextEncoding Is System.Text.Encoding.UTF32 Then Return "Little Endian UTF32"
-            If TextEncoding Is System.Text.Encoding.UTF7 Then Return "UTF7"
-            If TextEncoding Is System.Text.Encoding.UTF8 Then Return "UTF8"
-            If TextEncoding Is System.Text.Encoding.GetEncoding(932) Then Return "SJIS"
-            If TextEncoding Is System.Text.Encoding.GetEncoding(51949) Then Return "EUC-KR"
-            Return "ANSI (" & TextEncoding.EncodingName & ")" & (TextEncoding Is System.Text.Encoding.Default)
+            If TextEncoding Is Nothing Then Return "UTF8"
+            If TextEncoding.Equals(System.Text.Encoding.Default) Then Return "System Ansi"
+            Select Case TextEncoding.CodePage
+                Case 1200 : Return "Little Endian UTF16"
+                Case 20127 : Return "ASCII"
+                Case 1201 : Return "Big Endian UTF16"
+                Case 12000 : Return "Little Endian UTF32"
+                Case 65000 : Return "UTF7"
+                Case 65001 : Return "UTF8"
+                Case 932 : Return "SJIS"
+                Case 51949, 949 : Return "EUC-KR"
+                Case Else
+                    Return "ANSI (" & TextEncoding.EncodingName & ")"
+            End Select
         End Function
 
         ''' <summary>
@@ -147,20 +151,38 @@ Namespace Editor
             Return xFont.FontFamily.Name & "," & xFont.Size & "," & CInt(xFont.Style)
         End Function
 
+        Private InstalledFontNamesCache As HashSet(Of String) = Nothing
+        Private ReadOnly InstalledFontCacheLock As New Object()
+
         Public Function isFontInstalled(ByVal f As String) As Boolean
-            Dim xFontCollection As New Drawing.Text.InstalledFontCollection
-            For Each ff As FontFamily In xFontCollection.Families
-                If f.Equals(ff.Name, StringComparison.CurrentCultureIgnoreCase) Then Return True
-            Next
-            Return False
+            If String.IsNullOrWhiteSpace(f) Then Return False
+            SyncLock InstalledFontCacheLock
+                If InstalledFontNamesCache Is Nothing Then
+                    Dim names As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                    Using xFontCollection As New Drawing.Text.InstalledFontCollection()
+                        For Each ff As FontFamily In xFontCollection.Families
+                            names.Add(ff.Name)
+                        Next
+                    End Using
+                    InstalledFontNamesCache = names
+                End If
+                Return InstalledFontNamesCache.Contains(f.Trim())
+            End SyncLock
         End Function
 
 
         Public Function StringToFont(ByVal xStr As String, ByVal xDefault As Font) As Font
+            If String.IsNullOrWhiteSpace(xStr) Then Return xDefault
             Dim xLine() As String = Split(xStr, ",")
             If UBound(xLine) = 2 Then
-                Dim xFontStyle As System.Drawing.FontStyle = Val(xLine(2))
-                Return New Font(xLine(0), CSng(Val(xLine(1))), xFontStyle, GraphicsUnit.Pixel)
+                Try
+                    Dim xFontStyle As System.Drawing.FontStyle = CType(CInt(Val(xLine(2))), System.Drawing.FontStyle)
+                    Dim xSize As Single = CSng(Val(xLine(1)))
+                    If xSize <= 0.0F Then Return xDefault
+                    Return New Font(xLine(0).Trim(), xSize, xFontStyle, GraphicsUnit.Pixel)
+                Catch ex As Exception
+                    Return xDefault
+                End Try
             Else
                 Return xDefault
             End If
@@ -237,8 +259,16 @@ Namespace Editor
 
 
         Public Function IsBase36(str As String) As Boolean
-            Static re As New Regex("^[A-Za-z0-9]+$")
-            Return re.IsMatch(str)
+            If String.IsNullOrEmpty(str) Then Return False
+            For i As Integer = 0 To str.Length - 1
+                Dim ch As Char = str.Chars(i)
+                Dim code As Integer = AscW(ch)
+                Dim isDigit As Boolean = (code >= 48 AndAlso code <= 57)
+                Dim isUpper As Boolean = (code >= 65 AndAlso code <= 90)
+                Dim isLower As Boolean = (code >= 97 AndAlso code <= 122)
+                If Not (isDigit OrElse isUpper OrElse isLower) Then Return False
+            Next
+            Return True
         End Function
 
     End Module

@@ -279,13 +279,19 @@ Public Class MainWindow
     End Function
 
     Public Function MeasureAtDisplacement(ByVal xVPos As Double) As Integer
-        'Return Math.Floor((xVPos + FloatTolerance) / 192)
-        'Return Math.Floor(xVPos / 192)
-        Dim xI1 As Integer
-        For xI1 = 1 To 999
-            If xVPos < MeasureBottom(xI1) Then Exit For
-        Next
-        Return xI1 - 1
+        Dim lo As Integer = 1
+        Dim hi As Integer = 999
+        Dim firstGreater As Integer = 1000
+        Do While lo <= hi
+            Dim mid As Integer = (lo + hi) >> 1
+            If xVPos < MeasureBottom(mid) Then
+                firstGreater = mid
+                hi = mid - 1
+            Else
+                lo = mid + 1
+            End If
+        Loop
+        Return firstGreater - 1
     End Function
 
     Private Function GetMaxVPosition() As Double
@@ -721,61 +727,69 @@ Public Class MainWindow
     End Sub
 
     Private Sub CopyNotes(Optional ByVal Unselect As Boolean = True)
-        Dim xStrAll As String = "iBMSC Clipboard Data" & IIf(NTInput, " xNT", "")
+        Dim sb As New System.Text.StringBuilder(1024)
+        sb.Append("iBMSC Clipboard Data").Append(If(NTInput, " xNT", ""))
         Dim xI1 As Integer
-        Dim MinMeasure As Double = 999
+        Dim minMeasureIdx As Integer = 999
 
         For xI1 = 1 To UBound(Notes)
-            If Notes(xI1).Selected And MeasureAtDisplacement(Notes(xI1).VPosition) < MinMeasure Then MinMeasure = MeasureAtDisplacement(Notes(xI1).VPosition)
+            If Notes(xI1).Selected Then
+                Dim mIdx As Integer = MeasureAtDisplacement(Notes(xI1).VPosition)
+                If mIdx < minMeasureIdx Then minMeasureIdx = mIdx
+            End If
         Next
-        MinMeasure = MeasureBottom(MinMeasure)
+        Dim minMeasureBottom As Double = MeasureBottom(Math.Max(0, Math.Min(999, minMeasureIdx)))
 
         If Not NTInput Then
             For xI1 = 1 To UBound(Notes)
                 If Notes(xI1).Selected Then
-                    xStrAll &= vbCrLf & Notes(xI1).ColumnIndex.ToString & " " &
-                                       (Notes(xI1).VPosition - MinMeasure).ToString & " " &
-                                        Notes(xI1).Value.ToString & " " &
-                                   CInt(Notes(xI1).LongNote).ToString & " " &
-                                   CInt(Notes(xI1).Hidden).ToString & " " &
-                                   CInt(Notes(xI1).Landmine).ToString
+                    sb.Append(vbCrLf).
+                       Append(Notes(xI1).ColumnIndex).Append(" "c).
+                       Append(Notes(xI1).VPosition - minMeasureBottom).Append(" "c).
+                       Append(Notes(xI1).Value).Append(" "c).
+                       Append(CInt(Notes(xI1).LongNote)).Append(" "c).
+                       Append(CInt(Notes(xI1).Hidden)).Append(" "c).
+                       Append(CInt(Notes(xI1).Landmine))
                     Notes(xI1).Selected = Not Unselect
                 End If
             Next
-
         Else
             For xI1 = 1 To UBound(Notes)
                 If Notes(xI1).Selected Then
-                    xStrAll &= vbCrLf & Notes(xI1).ColumnIndex.ToString & " " &
-                                       (Notes(xI1).VPosition - MinMeasure).ToString & " " &
-                                        Notes(xI1).Value.ToString & " " &
-                                        Notes(xI1).Length.ToString & " " &
-                                   CInt(Notes(xI1).Hidden).ToString & " " &
-                                   CInt(Notes(xI1).Landmine).ToString
+                    sb.Append(vbCrLf).
+                       Append(Notes(xI1).ColumnIndex).Append(" "c).
+                       Append(Notes(xI1).VPosition - minMeasureBottom).Append(" "c).
+                       Append(Notes(xI1).Value).Append(" "c).
+                       Append(Notes(xI1).Length).Append(" "c).
+                       Append(CInt(Notes(xI1).Hidden)).Append(" "c).
+                       Append(CInt(Notes(xI1).Landmine))
                     Notes(xI1).Selected = Not Unselect
                 End If
             Next
         End If
 
-        Clipboard.SetText(xStrAll)
+        Clipboard.SetText(sb.ToString())
     End Sub
 
     Private Sub RemoveNotes(Optional ByVal SortAndUpdatePairing As Boolean = True)
-        If UBound(Notes) = 0 Then Exit Sub
+        Dim upper As Integer = UBound(Notes)
+        If upper <= 0 Then Exit Sub
 
         KMouseOver = -1
-        Dim xI1 As Integer = 1
-        Dim xI2 As Integer
-        Do
-            If Notes(xI1).Selected Then
-                For xI2 = xI1 + 1 To UBound(Notes)
-                    Notes(xI2 - 1) = Notes(xI2)
-                Next
-                ReDim Preserve Notes(UBound(Notes) - 1)
-                xI1 = 0
+        Dim writeIdx As Integer = 1
+        For readIdx As Integer = 1 To upper
+            If Not Notes(readIdx).Selected Then
+                If writeIdx <> readIdx Then
+                    Notes(writeIdx) = Notes(readIdx)
+                End If
+                writeIdx += 1
             End If
-            xI1 += 1
-        Loop While xI1 < UBound(Notes) + 1
+        Next
+
+        If writeIdx - 1 <> upper Then
+            ReDim Preserve Notes(writeIdx - 1)
+        End If
+
         If SortAndUpdatePairing Then SortByVPositionInsertion() : UpdatePairing()
         CalculateTotalPlayableNotes()
     End Sub
@@ -910,12 +924,19 @@ Public Class MainWindow
 
         TExpansion.Text = ""
 
-        LBeat.Items.Clear()
+        Dim beatItems(999) As Object
         For xI1 As Integer = 0 To 999
             MeasureLength(xI1) = 192.0R
             MeasureBottom(xI1) = xI1 * 192.0R
-            LBeat.Items.Add(Add3Zeros(xI1) & ": 1 ( 4 / 4 )")
+            beatItems(xI1) = Add3Zeros(xI1) & ": 1 ( 4 / 4 )"
         Next
+        LBeat.BeginUpdate()
+        Try
+            LBeat.Items.Clear()
+            LBeat.Items.AddRange(beatItems)
+        Finally
+            LBeat.EndUpdate()
+        End Try
     End Sub
 
     Private Sub InitializeOpenBMS()
@@ -997,17 +1018,24 @@ Public Class MainWindow
         POStatusRefresh()
     End Sub
 
+    Friend Function ReadTextShared(ByVal xPath As String) As String
+        Using fs As New FileStream(xPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
+              sr As New StreamReader(fs, TextEncoding, True)
+            Return sr.ReadToEnd()
+        End Using
+    End Function
+
     Friend Sub ReadFile(ByVal xPath As String)
         Select Case LCase(Path.GetExtension(xPath))
             Case ".bms", ".bme", ".bml", ".pms", ".txt"
-                OpenBMS(My.Computer.FileSystem.ReadAllText(xPath, TextEncoding))
+                OpenBMS(ReadTextShared(xPath))
                 ClearUndo()
                 NewRecent(xPath)
                 SetFileName(xPath)
                 SetIsSaved(True)
 
             Case ".sm"
-                If OpenSM(My.Computer.FileSystem.ReadAllText(xPath, TextEncoding)) Then Return
+                If OpenSM(ReadTextShared(xPath)) Then Return
                 InitPath = ExcludeFileName(xPath)
                 ClearUndo()
                 SetFileName("Untitled.bms")
@@ -1091,19 +1119,13 @@ Public Class MainWindow
 
         spMain = New Panel() {PMainInL, PMainIn, PMainInR}
 
-        Dim xI1 As Integer
-
         sUndo(0) = New UndoRedo.NoOperation
         sUndo(1) = New UndoRedo.NoOperation
         sRedo(0) = New UndoRedo.NoOperation
         sRedo(1) = New UndoRedo.NoOperation
         sI = 0
 
-        LWAV.Items.Clear()
-        For xI1 = 1 To UBound(hWAV)
-            LWAV.Items.Add(C10to36(xI1, 3) & ":")
-        Next
-        LWAV.SelectedIndex = 0
+        PopulateWavList(False)
         CHPlayer.SelectedIndex = 0
 
         CalculateGreatestVPosition()
@@ -1369,18 +1391,11 @@ EndSearch:
         With Notes(0)
             .ColumnIndex = niBPM
             .VPosition = -1
-            '.LongNote = False
-            '.Selected = False
             .Value = 1200000
         End With
         THBPM.Value = 120
 
-        LWAV.Items.Clear()
-        Dim xI1 As Integer
-        For xI1 = 1 To UBound(hWAV)
-            LWAV.Items.Add(C10to36(xI1, 3) & ": " & hWAV(xI1))
-        Next
-        LWAV.SelectedIndex = 0
+        PopulateWavList(True)
 
         SetFileName("Untitled.bms")
         SetIsSaved(True)
@@ -1441,7 +1456,7 @@ EndSearch:
 
         If xDOpen.ShowDialog = Windows.Forms.DialogResult.Cancel Then Exit Sub
         InitPath = ExcludeFileName(xDOpen.FileName)
-        OpenBMS(My.Computer.FileSystem.ReadAllText(xDOpen.FileName, TextEncoding))
+        OpenBMS(ReadTextShared(xDOpen.FileName))
         ClearUndo()
         SetFileName(xDOpen.FileName)
         NewRecent(FileName)
@@ -1481,7 +1496,7 @@ EndSearch:
         xDOpen.InitialDirectory = IIf(ExcludeFileName(FileName) = "", InitPath, ExcludeFileName(FileName))
 
         If xDOpen.ShowDialog = Windows.Forms.DialogResult.Cancel Then Exit Sub
-        If OpenSM(My.Computer.FileSystem.ReadAllText(xDOpen.FileName, TextEncoding)) Then Exit Sub
+        If OpenSM(ReadTextShared(xDOpen.FileName)) Then Exit Sub
         InitPath = ExcludeFileName(xDOpen.FileName)
         SetFileName("Untitled.bms")
         ClearUndo()
@@ -2217,7 +2232,7 @@ StartCount:     If Not NTInput Then
                 FSP2.Text = xVposMod.ToString & " / " & xMLength & "  "
                 FSP3.Text = CInt(xVposMod / xGCD).ToString & " / " & CInt(xMLength / xGCD).ToString & "  "
                 FSP4.Text = Notes(xI1).VPosition.ToString() & "  "
-                TimeStatusLabel.Text = GetTimeFromVPosition(TempVPosition).ToString("F4")
+                TimeStatusLabel.Text = GetTimeFromVPosition(Notes(xI1).VPosition).ToString("F4")
                 FSC.Text = nTitle(Notes(xI1).ColumnIndex)
                 FSW.Text = IIf(IsColumnNumeric(Notes(xI1).ColumnIndex),
                                Notes(xI1).Value / 10000,
@@ -2258,51 +2273,62 @@ StartCount:     If Not NTInput Then
     End Sub
 
     Private Function GetTimeFromVPosition(vpos As Double) As Double
-        Dim timing_notes = (From note In Notes
-                            Where note.ColumnIndex = niBPM Or note.ColumnIndex = niSTOP
-                            Group By Column = note.ColumnIndex
-                               Into NoteGroups = Group).ToDictionary(Function(x) x.Column, Function(x) x.NoteGroups)
+        Dim targetVPos As Double = Math.Max(0.0R, vpos)
+        If targetVPos <= 0.0R OrElse Notes Is Nothing OrElse Notes.Length = 0 Then Return 0.0R
 
-        Dim bpm_notes = timing_notes.Item(niBPM)
+        ' BMS tick formula: 1 measure (4/4) = 192 ticks, 1 beat = 48 ticks.
+        ' Elapsed seconds = (deltaTicks / 192) * (240 / BPM) = deltaTicks * 1.25 / BPM.
+        Dim activeBpm As Double = Math.Max(0.0001R, Notes(0).Value / 10000.0R)
+        Dim cursorVPos As Double = 0.0R
+        Dim totalSeconds As Double = 0.0R
+        Dim upper As Integer = UBound(Notes)
+        Dim i As Integer = 1
 
-        Dim stop_notes As IEnumerable(Of Note) = Nothing
+        Do While i <= upper
+            Dim evPos As Double = Notes(i).VPosition
+            If evPos >= targetVPos Then Exit Do
 
-        If timing_notes.ContainsKey(niSTOP) Then
-            stop_notes = timing_notes.Item(niSTOP)
-        End If
+            Dim col As Integer = Notes(i).ColumnIndex
+            If col = niBPM OrElse col = niSTOP Then
+                Dim clampedEvPos As Double = Math.Max(0.0R, evPos)
+                If clampedEvPos > cursorVPos Then
+                    totalSeconds += (clampedEvPos - cursorVPos) * 1.25R / activeBpm
+                    cursorVPos = clampedEvPos
+                End If
 
+                ' Process all BPM changes at this exact VPosition before STOP events at the same tick
+                Dim groupEnd As Integer = i
+                Do While groupEnd + 1 <= upper AndAlso Notes(groupEnd + 1).VPosition = evPos
+                    groupEnd += 1
+                Loop
 
-        Dim stop_contrib As Double
-        Dim bpm_contrib As Double
+                For k As Integer = i To groupEnd
+                    If Notes(k).ColumnIndex = niBPM AndAlso Notes(k).Value > 0 Then
+                        activeBpm = Notes(k).Value / 10000.0R
+                    End If
+                Next
 
-        For i = 0 To bpm_notes.Count() - 1
-            ' az: sum bpm contribution first
-            Dim duration = 0.0
-            Dim current_note = bpm_notes.ElementAt(i)
-            Dim notevpos = Math.Max(0, current_note.VPosition)
+                If evPos >= 0.0R Then
+                    For k As Integer = i To groupEnd
+                        If Notes(k).ColumnIndex = niSTOP AndAlso Notes(k).Value > 0 Then
+                            Dim stopTicks As Double = Notes(k).Value / 10000.0R
+                            totalSeconds += stopTicks * 1.25R / activeBpm
+                        End If
+                    Next
+                End If
 
-            If i + 1 <> bpm_notes.Count() Then
-                Dim next_note = bpm_notes.ElementAt(i + 1)
-                duration = next_note.VPosition - notevpos
-            Else
-                duration = vpos - notevpos
+                i = groupEnd + 1
+                Continue Do
             End If
 
-            Dim current_bps = 60 / (current_note.Value / 10000)
-            bpm_contrib += current_bps * duration / 48
+            i += 1
+        Loop
 
-            If stop_notes Is Nothing Then Continue For
+        If targetVPos > cursorVPos Then
+            totalSeconds += (targetVPos - cursorVPos) * 1.25R / activeBpm
+        End If
 
-            Dim stops = From stp In stop_notes
-                        Where stp.VPosition >= notevpos And
-                            stp.VPosition < notevpos + duration
-
-            Dim stop_beats = stops.Sum(Function(x) x.Value / 10000.0) / 48
-            stop_contrib += current_bps * stop_beats
-
-        Next
-
-        Return stop_contrib + bpm_contrib
+        Return totalSeconds
     End Function
 
     Private Sub POBStorm_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles POBStorm.Click
@@ -2541,42 +2567,44 @@ StartCount:     If Not NTInput Then
         LWAV.SelectedIndices.CopyTo(xIndices, 0)
         If xIndices.Length = 0 Then Exit Sub
 
+        Dim maxListSlot As Integer = UBound(hWAV) - 1
         If xIndices.Length < xPath.Length Then
             Dim i As Integer = xIndices.Length
             Dim currWavIndex As Integer = xIndices(UBound(xIndices)) + 1
             ReDim Preserve xIndices(UBound(xPath))
 
-            Do While i < xIndices.Length And currWavIndex <= 1294
+            Do While i < xIndices.Length AndAlso currWavIndex <= maxListSlot
                 Do While currWavIndex < UBound(hWAV) AndAlso hWAV(currWavIndex + 1) <> ""
                     currWavIndex += 1
                 Loop
-                If currWavIndex > 1294 Then Exit Do
+                If currWavIndex > maxListSlot Then Exit Do
 
                 xIndices(i) = currWavIndex
                 currWavIndex += 1
                 i += 1
             Loop
 
-            If currWavIndex > 1294 Then
+            If i < xIndices.Length Then
+                If i <= 0 Then Exit Sub
                 ReDim Preserve xPath(i - 1)
                 ReDim Preserve xIndices(i - 1)
             End If
         End If
 
-        'Dim xI2 As Integer = 0
-        For xI1 As Integer = 0 To UBound(xPath)
-            'If xI2 > UBound(xIndices) Then Exit For
-            'hWAV(xIndices(xI2) + 1) = GetFileName(xPath(xI1))
-            'LWAV.Items.Item(xIndices(xI2)) = C10to36(xIndices(xI2) + 1, 3) & ": " & GetFileName(xPath(xI1))
-            hWAV(xIndices(xI1) + 1) = GetFileName(xPath(xI1))
-            LWAV.Items.Item(xIndices(xI1)) = C10to36(xIndices(xI1) + 1, 3) & ": " & GetFileName(xPath(xI1))
-            'xI2 += 1
-        Next
+        LWAV.BeginUpdate()
+        Try
+            For xI1 As Integer = 0 To UBound(xPath)
+                hWAV(xIndices(xI1) + 1) = GetFileName(xPath(xI1))
+                LWAV.Items.Item(xIndices(xI1)) = C10to36(xIndices(xI1) + 1, 3) & ": " & GetFileName(xPath(xI1))
+            Next
 
-        LWAV.SelectedIndices.Clear()
-        For xI1 As Integer = 0 To IIf(UBound(xIndices) < UBound(xPath), UBound(xIndices), UBound(xPath))
-            LWAV.SelectedIndices.Add(xIndices(xI1))
-        Next
+            LWAV.SelectedIndices.Clear()
+            For xI1 As Integer = 0 To Math.Min(UBound(xIndices), UBound(xPath))
+                LWAV.SelectedIndices.Add(xIndices(xI1))
+            Next
+        Finally
+            LWAV.EndUpdate()
+        End Try
 
         If IsSaved Then SetIsSaved(False)
         RefreshPanelAll()
@@ -2660,42 +2688,42 @@ StartCount:     If Not NTInput Then
         ReDim SelectedNotes(-1)
         SortByVPositionInsertion()
 
-        For i2 As Integer = 0 To UBound(Notes)
+        Dim upper As Integer = UBound(Notes)
+        For i2 As Integer = 0 To upper
             Notes(i2).Length = 0.0#
         Next
 
-        Dim i As Integer = 1
-        Dim j As Integer = 0
-        Dim xUbound As Integer = UBound(Notes)
+        Dim consumedTail(upper) As Boolean
+        For i As Integer = 1 To upper
+            If consumedTail(i) OrElse Not Notes(i).LongNote Then Continue For
 
-        Do While i <= xUbound
-            If Not Notes(i).LongNote Then i += 1 : Continue Do
-
-            For j = i + 1 To xUbound
-                If Notes(j).ColumnIndex <> Notes(i).ColumnIndex Then Continue For
+            For j As Integer = i + 1 To upper
+                If consumedTail(j) OrElse Notes(j).ColumnIndex <> Notes(i).ColumnIndex Then Continue For
 
                 If Notes(j).LongNote Then
                     Notes(i).Length = Notes(j).VPosition - Notes(i).VPosition
-                    For j2 As Integer = j To xUbound - 1
-                        Notes(j2) = Notes(j2 + 1)
-                    Next
-                    xUbound -= 1
+                    consumedTail(j) = True
                     Exit For
-
                 ElseIf Notes(j).Value \ 10000 = LnObj Then
                     Exit For
-
                 End If
             Next
-
-            i += 1
-        Loop
-
-        ReDim Preserve Notes(xUbound)
-
-        For i = 0 To xUbound
-            Notes(i).LongNote = False
         Next
+
+        Dim writeIdx As Integer = 1
+        Notes(0).LongNote = False
+        For i As Integer = 1 To upper
+            If Not consumedTail(i) Then
+                Dim n As Note = Notes(i)
+                n.LongNote = False
+                Notes(writeIdx) = n
+                writeIdx += 1
+            End If
+        Next
+
+        If writeIdx - 1 <> upper Then
+            ReDim Preserve Notes(writeIdx - 1)
+        End If
 
         SortByVPositionInsertion()
         UpdatePairing()
@@ -2704,12 +2732,18 @@ StartCount:     If Not NTInput Then
 
     Private Sub ConvertNT2BMSE()
         ReDim SelectedNotes(-1)
-        Dim xK(0) As Note
+        Dim upper As Integer = UBound(Notes)
+        Dim extraTails As Integer = 0
+        For xI1 As Integer = 1 To upper
+            If Notes(xI1).Length > 0 Then extraTails += 1
+        Next
+
+        Dim xK(upper + extraTails) As Note
         xK(0) = Notes(0)
 
-        For xI1 As Integer = 1 To UBound(Notes)
-            ReDim Preserve xK(UBound(xK) + 1)
-            With xK(UBound(xK))
+        Dim outIdx As Integer = 1
+        For xI1 As Integer = 1 To upper
+            With xK(outIdx)
                 .ColumnIndex = Notes(xI1).ColumnIndex
                 .LongNote = Notes(xI1).Length > 0
                 .Landmine = Notes(xI1).Landmine
@@ -2718,10 +2752,10 @@ StartCount:     If Not NTInput Then
                 .Selected = Notes(xI1).Selected
                 .Hidden = Notes(xI1).Hidden
             End With
+            outIdx += 1
 
             If Notes(xI1).Length > 0 Then
-                ReDim Preserve xK(UBound(xK) + 1)
-                With xK(UBound(xK))
+                With xK(outIdx)
                     .ColumnIndex = Notes(xI1).ColumnIndex
                     .LongNote = True
                     .Landmine = False
@@ -2730,6 +2764,7 @@ StartCount:     If Not NTInput Then
                     .Selected = Notes(xI1).Selected
                     .Hidden = Notes(xI1).Hidden
                 End With
+                outIdx += 1
             End If
         Next
 
@@ -3108,16 +3143,10 @@ StartCount:     If Not NTInput Then
             Dim xStr As String = UCase(Trim(InputBox(Strings.Messages.PromptEnter, Me.Text)))
 
             If Len(xStr) = 0 Then GoTo Jump2
-            If xStr = "00" Or xStr = "0" Then GoTo Jump1
-            If Not Len(xStr) = 1 And Not Len(xStr) = 2 Then GoTo Jump1
-
-            Dim xI3 As Integer = Asc(Mid(xStr, 1, 1))
-            If Not ((xI3 >= 48 And xI3 <= 57) Or (xI3 >= 65 And xI3 <= 90)) Then GoTo Jump1
-            If Len(xStr) = 2 Then
-                Dim xI4 As Integer = Asc(Mid(xStr, 2, 1))
-                If Not ((xI4 >= 48 And xI4 <= 57) Or (xI4 >= 65 And xI4 <= 90)) Then GoTo Jump1
-            End If
-            Dim xVal As Integer = C36to10(xStr) * 10000
+            If Len(xStr) > 3 OrElse Not IsBase36(xStr) Then GoTo Jump1
+            Dim parsedIdx As Integer = C36to10(xStr)
+            If parsedIdx < 1 OrElse parsedIdx > MaxWavIndex Then GoTo Jump1
+            Dim xVal As Long = CLng(parsedIdx) * 10000L
 
             Dim xUndo As UndoRedo.LinkedURCmd = Nothing
             Dim xRedo As UndoRedo.LinkedURCmd = New UndoRedo.Void
@@ -3271,17 +3300,31 @@ Jump2:
         Dim xRedo As UndoRedo.LinkedURCmd = New UndoRedo.Void
         Dim xBaseRedo As UndoRedo.LinkedURCmd = xRedo
 
-        'Main process
-        Dim xI1 As Integer = 1
-        Do While xI1 <= UBound(Notes)
-            If ((xbSel And Notes(xI1).Selected) Or (xbUnsel And Not Notes(xI1).Selected)) AndAlso
-                        fdrCheck(Notes(xI1)) AndAlso nEnabled(Notes(xI1).ColumnIndex) AndAlso fdrRangeS(xbShort, xbLong, IIf(NTInput, Notes(xI1).Length, Notes(xI1).LongNote)) And fdrRangeS(xbVisible, xbHidden, Notes(xI1).Hidden) Then
-                RedoRemoveNote(Notes(xI1), xUndo, xRedo)
-                RemoveNote(xI1, False)
+        'Main process (O(N) single-pass compaction)
+        Dim upper As Integer = UBound(Notes)
+        Dim writeIdx As Integer = 1
+        KMouseOver = -1
+        For readIdx As Integer = 1 To upper
+            Dim shouldDelete As Boolean =
+                ((xbSel And Notes(readIdx).Selected) Or (xbUnsel And Not Notes(readIdx).Selected)) AndAlso
+                fdrCheck(Notes(readIdx)) AndAlso
+                nEnabled(Notes(readIdx).ColumnIndex) AndAlso
+                fdrRangeS(xbShort, xbLong, CBool(If(NTInput, Notes(readIdx).Length <> 0, Notes(readIdx).LongNote))) AndAlso
+                fdrRangeS(xbVisible, xbHidden, Notes(readIdx).Hidden)
+
+            If shouldDelete Then
+                RedoRemoveNote(Notes(readIdx), xUndo, xRedo)
+                If TBWavIncrease.Checked AndAlso Notes(readIdx).Value = LWAV.SelectedIndex * 10000L Then
+                    DecreaseCurrentWav()
+                End If
             Else
-                xI1 += 1
+                If writeIdx <> readIdx Then Notes(writeIdx) = Notes(readIdx)
+                writeIdx += 1
             End If
-        Loop
+        Next
+        If writeIdx - 1 <> upper Then
+            ReDim Preserve Notes(writeIdx - 1)
+        End If
 
         AddUndo(xUndo, xBaseRedo.Next)
         SortByVPositionInsertion()
@@ -3659,49 +3702,54 @@ Jump2:
         Dim xIndices(LWAV.SelectedIndices.Count - 1) As Integer
         LWAV.SelectedIndices.CopyTo(xIndices, 0)
 
+        Dim maxSlot As Integer = UBound(hWAV) - 1
         Dim xS As Integer
-        For xS = 0 To 1294
+        For xS = 0 To maxSlot
             If Array.IndexOf(xIndices, xS) = -1 Then Exit For
         Next
 
         Dim xStr As String = ""
         Dim xIndex As Integer = -1
-        For xI1 As Integer = xS To 1294
-            xIndex = Array.IndexOf(xIndices, xI1)
-            If xIndex <> -1 Then
-                xStr = hWAV(xI1 + 1)
-                hWAV(xI1 + 1) = hWAV(xI1)
-                hWAV(xI1) = xStr
+        LWAV.BeginUpdate()
+        Try
+            For xI1 As Integer = xS To maxSlot
+                xIndex = Array.IndexOf(xIndices, xI1)
+                If xIndex <> -1 AndAlso xI1 >= 1 Then
+                    xStr = hWAV(xI1 + 1)
+                    hWAV(xI1 + 1) = hWAV(xI1)
+                    hWAV(xI1) = xStr
 
-                LWAV.Items.Item(xI1) = C10to36(xI1 + 1, 3) & ": " & hWAV(xI1 + 1)
-                LWAV.Items.Item(xI1 - 1) = C10to36(xI1, 3) & ": " & hWAV(xI1)
+                    LWAV.Items.Item(xI1) = C10to36(xI1 + 1, 3) & ": " & hWAV(xI1 + 1)
+                    LWAV.Items.Item(xI1 - 1) = C10to36(xI1, 3) & ": " & hWAV(xI1)
 
-                If Not WAVChangeLabel Then GoTo 1100
+                    If WAVChangeLabel Then
+                        Dim val1 As Long = CLng(xI1) * 10000L
+                        Dim val2 As Long = CLng(xI1 + 1) * 10000L
+                        For xI2 As Integer = 1 To UBound(Notes)
+                            If IsColumnNumeric(Notes(xI2).ColumnIndex) Then Continue For
 
-                Dim xL1 As String = C10to36(xI1, 3)
-                Dim xL2 As String = C10to36(xI1 + 1, 3)
-                For xI2 As Integer = 1 To UBound(Notes)
-                    If IsColumnNumeric(Notes(xI2).ColumnIndex) Then Continue For
-
-                    If C10to36(Notes(xI2).Value \ 10000, 3) = xL1 Then
-                        Me.RedoRelabelNote(Notes(xI2), xI1 * 10000 + 10000, xUndo, xRedo)
-                        Notes(xI2).Value = xI1 * 10000 + 10000
-
-                    ElseIf C10to36(Notes(xI2).Value \ 10000, 3) = xL2 Then
-                        Me.RedoRelabelNote(Notes(xI2), xI1 * 10000, xUndo, xRedo)
-                        Notes(xI2).Value = xI1 * 10000
-
+                            Dim noteWavIdx As Long = Notes(xI2).Value \ 10000L
+                            If noteWavIdx = xI1 Then
+                                Me.RedoRelabelNote(Notes(xI2), val2, xUndo, xRedo)
+                                Notes(xI2).Value = val2
+                            ElseIf noteWavIdx = xI1 + 1 Then
+                                Me.RedoRelabelNote(Notes(xI2), val1, xUndo, xRedo)
+                                Notes(xI2).Value = val1
+                            End If
+                        Next
                     End If
-                Next
 
-1100:           xIndices(xIndex) += -1
-            End If
-        Next
+                    xIndices(xIndex) -= 1
+                End If
+            Next
 
-        LWAV.SelectedIndices.Clear()
-        For xI1 As Integer = 0 To UBound(xIndices)
-            LWAV.SelectedIndices.Add(xIndices(xI1))
-        Next
+            LWAV.SelectedIndices.Clear()
+            For xI1 As Integer = 0 To UBound(xIndices)
+                LWAV.SelectedIndices.Add(xIndices(xI1))
+            Next
+        Finally
+            LWAV.EndUpdate()
+        End Try
 
         AddUndo(xUndo, xBaseRedo.Next)
         RefreshPanelAll()
@@ -3718,49 +3766,54 @@ Jump2:
         Dim xIndices(LWAV.SelectedIndices.Count - 1) As Integer
         LWAV.SelectedIndices.CopyTo(xIndices, 0)
 
+        Dim maxSlot As Integer = UBound(hWAV) - 1
         Dim xS As Integer
-        For xS = 1294 To 0 Step -1
+        For xS = maxSlot To 0 Step -1
             If Array.IndexOf(xIndices, xS) = -1 Then Exit For
         Next
 
         Dim xStr As String = ""
         Dim xIndex As Integer = -1
-        For xI1 As Integer = xS To 0 Step -1
-            xIndex = Array.IndexOf(xIndices, xI1)
-            If xIndex <> -1 Then
-                xStr = hWAV(xI1 + 1)
-                hWAV(xI1 + 1) = hWAV(xI1 + 2)
-                hWAV(xI1 + 2) = xStr
+        LWAV.BeginUpdate()
+        Try
+            For xI1 As Integer = xS To 0 Step -1
+                xIndex = Array.IndexOf(xIndices, xI1)
+                If xIndex <> -1 AndAlso xI1 + 2 <= UBound(hWAV) Then
+                    xStr = hWAV(xI1 + 1)
+                    hWAV(xI1 + 1) = hWAV(xI1 + 2)
+                    hWAV(xI1 + 2) = xStr
 
-                LWAV.Items.Item(xI1) = C10to36(xI1 + 1, 3) & ": " & hWAV(xI1 + 1)
-                LWAV.Items.Item(xI1 + 1) = C10to36(xI1 + 2, 3) & ": " & hWAV(xI1 + 2)
+                    LWAV.Items.Item(xI1) = C10to36(xI1 + 1, 3) & ": " & hWAV(xI1 + 1)
+                    LWAV.Items.Item(xI1 + 1) = C10to36(xI1 + 2, 3) & ": " & hWAV(xI1 + 2)
 
-                If Not WAVChangeLabel Then GoTo 1100
+                    If WAVChangeLabel Then
+                        Dim val1 As Long = CLng(xI1 + 1) * 10000L
+                        Dim val2 As Long = CLng(xI1 + 2) * 10000L
+                        For xI2 As Integer = 1 To UBound(Notes)
+                            If IsColumnNumeric(Notes(xI2).ColumnIndex) Then Continue For
 
-                Dim xL1 As String = C10to36(xI1 + 2, 3)
-                Dim xL2 As String = C10to36(xI1 + 1, 3)
-                For xI2 As Integer = 1 To UBound(Notes)
-                    If IsColumnNumeric(Notes(xI2).ColumnIndex) Then Continue For
-
-                    If C10to36(Notes(xI2).Value \ 10000, 3) = xL1 Then
-                        Me.RedoRelabelNote(Notes(xI2), xI1 * 10000 + 10000, xUndo, xRedo)
-                        Notes(xI2).Value = xI1 * 10000 + 10000
-
-                    ElseIf C10to36(Notes(xI2).Value \ 10000, 3) = xL2 Then
-                        Me.RedoRelabelNote(Notes(xI2), xI1 * 10000 + 20000, xUndo, xRedo)
-                        Notes(xI2).Value = xI1 * 10000 + 20000
-
+                            Dim noteWavIdx As Long = Notes(xI2).Value \ 10000L
+                            If noteWavIdx = xI1 + 2 Then
+                                Me.RedoRelabelNote(Notes(xI2), val1, xUndo, xRedo)
+                                Notes(xI2).Value = val1
+                            ElseIf noteWavIdx = xI1 + 1 Then
+                                Me.RedoRelabelNote(Notes(xI2), val2, xUndo, xRedo)
+                                Notes(xI2).Value = val2
+                            End If
+                        Next
                     End If
-                Next
 
-1100:           xIndices(xIndex) += 1
-            End If
-        Next
+                    xIndices(xIndex) += 1
+                End If
+            Next
 
-        LWAV.SelectedIndices.Clear()
-        For xI1 As Integer = 0 To UBound(xIndices)
-            LWAV.SelectedIndices.Add(xIndices(xI1))
-        Next
+            LWAV.SelectedIndices.Clear()
+            For xI1 As Integer = 0 To UBound(xIndices)
+                LWAV.SelectedIndices.Add(xIndices(xI1))
+            Next
+        Finally
+            LWAV.EndUpdate()
+        End Try
 
         AddUndo(xUndo, xBaseRedo.Next)
         RefreshPanelAll()

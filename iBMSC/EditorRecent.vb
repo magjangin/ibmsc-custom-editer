@@ -64,7 +64,7 @@
                 InitPath = ExcludeFileName(xFileName)
                 SetFileName(xFileName)
                 ClearUndo()
-                OpenBMS(My.Computer.FileSystem.ReadAllText(xFileName, TextEncoding))
+                OpenBMS(ReadTextShared(xFileName))
                 SetFileName(FileName)
                 SetIsSaved(True)
             Case ".IBMSC"

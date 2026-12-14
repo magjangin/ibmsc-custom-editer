@@ -20,6 +20,8 @@ Windows 10 / 11 64비트 환경과 대용량 BMS/BME/BML/PMS 커스텀 채보 �
 ### 3. 성능 병목 해결 및 런타임 내성 강화
 - **GDI+ 비관리 핸들 누수 제거:** 프레임당 수백 개씩 생성되던 `Pen`, `SolidBrush`, `LinearGradientBrush`, `BufferedGraphics`, `Graphics` 핸들을 즉시 해제(`Using`)하고 0길이 그라디언트 `OutOfMemoryException` 방어 로직을 적용했습니다.
 - **고속 파형 렌더링 (`O(Pixels + BPMs)`):** 스트리밍 청크 디코딩으로 대용량 오디오 로딩 시 OOM을 방지하고, `Decimal` 나눗셈을 `Double` FPU 연산 및 단조 증가 투포인터 스캔으로 전환했습니다.
+- **대용량 차트 입출력·편집 `O(N)` 최적화:** BMS/SM 파싱(`List(Of Note)` + `StringBuilder`), 46,655 슬롯 WAV 리스트 단일 배치 갱신(`AddRange`), 이진 탐색 기반 마디 조회(`O(log M)`), 마우스 이동 실시간 시각 적분 무할당화, 다중 노트 삭제·Undo/Redo·BGM 이동 단일 패스 압축을 적용했습니다.
+- **3자리 WAV 전 구간 일관성 및 다이얼로그 정합성:** 노트 클릭 미리듣기, WAV 일괄 등록·순서 이동, 라벨 일괄 변경, 찾기/치환(`Ctrl+F`), 통계(`Ctrl+T`) 다이얼로그 전반에서 `#SCROLL` 컬럼과 3자리 `#WAV001`–`#WAVZZZ`(46,655 슬롯)를 정확히 처리하며, `FileShare.ReadWrite` 공유 스트림으로 외부 BMS 플레이어 실행 중에도 잠금 충돌 없이 차트를 열 수 있습니다.
 - **오디오 파일 잠금 해제 및 무음 장치 내성:** `NVorbisSource` 해제 시 하위 파일 스트림을 즉시 닫아 `.ogg` 키음 외부 편집 잠금을 해소하고, 오디오 출력 장치가 없는 환경(원격 데스크톱 등)에서도 크래시 없이 동작합니다.
 - **Windows 10/11 64비트(`AnyCPU`) 호환:** `IntPtr` 기반 Win32 P/Invoke(`SendMessage`, `SHChangeNotify`) 및 최신 OS 호환성 매니페스트(`app.manifest`)를 적용했습니다.
 
@@ -71,7 +73,8 @@ msbuild iBMSC.sln /t:Build /p:Configuration=Debug /v:minimal
 | `iBMSC/EditorPersistent.vb` | 설정(`iBMSC.Settings.xml`), 테마(`*.Theme.xml`), 언어팩(`*.Lang.xml`) 로더 |
 | `iBMSC/TimeSelectionOps.vb` | 시간 범위 선택 기반 BPM 배속/구간 변속 및 STOP 변환 |
 | `iBMSC/Data/` | 기본 다국어 언어팩(`kor`, `eng`, `jpn`, `chs`) 및 테마 프리셋 XML |
-| `docs/` | 전수 감사 리포트(`AUDIT_REPORT.md`) 및 아키텍처 문서 |
+| `docs/ARCHITECTURE.md` | 틱 타이밍 모델, 내부 컬럼-BMS 채널 매핑, `.ibmsc` 바이너리 명세 및 복잡도 표 |
+| `docs/AUDIT_REPORT.md` | 사이클별 전수 감사 결과, 병목 해결 및 업데이트 내성 강화 이력 |
 
 ---
 

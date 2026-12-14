@@ -79,28 +79,28 @@ Partial Public Class MainWindow
         If iCol = niSCROLL Then Return "SC"
 
         ' p1 side
-        If iCol >= niA1 And iCol <= niA8 Then
+        If iCol >= niA1 AndAlso iCol <= niA8 Then
             If xLong Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("50", 16) - 10)
+                Return Hex(bmsBaseChannel + &H50 - 10)
             End If
             If xHidden Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("30", 16) - 10)
+                Return Hex(bmsBaseChannel + &H30 - 10)
             End If
             If xLandmine Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("D0", 16) - 10)
+                Return Hex(bmsBaseChannel + &HD0 - 10)
             End If
         End If
 
         ' p2 side
-        If iCol >= niD1 And iCol <= niD8 Then
+        If iCol >= niD1 AndAlso iCol <= niD8 Then
             If xLong Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("60", 16) - 20)
+                Return Hex(bmsBaseChannel + &H60 - 20)
             End If
             If xHidden Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("40", 16) - 20)
+                Return Hex(bmsBaseChannel + &H40 - 20)
             End If
             If xLandmine Then
-                Return Hex(bmsBaseChannel + Convert.ToInt32("E0", 16) - 20)
+                Return Hex(bmsBaseChannel + &HE0 - 20)
             End If
         End If
 

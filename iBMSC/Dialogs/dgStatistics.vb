@@ -16,6 +16,7 @@ Public Class dgStatistics
         Me.Font = MainWindow.Font
 
         Me.Text = Strings.fStatistics.Title
+        LabelScroll.Text = Strings.fStatistics.lSCROLL
         Label6.Text = Strings.fStatistics.lBPM
         Label7.Text = Strings.fStatistics.lSTOP
         Label8.Text = Strings.fStatistics.lA
@@ -34,14 +35,15 @@ Public Class dgStatistics
     Public Sub New(ByVal data(,) As Integer)
         InitializeComponent()
 
-        For row As Integer = 0 To 5
+        Dim boldFont As New Font(Me.Font, FontStyle.Bold)
+        For row As Integer = 0 To 6
             For col As Integer = 0 To 5
                 Dim xLabel As New Label
                 xLabel.Dock = DockStyle.Fill
                 xLabel.TextAlign = ContentAlignment.MiddleCenter
                 xLabel.Margin = New Padding(0)
-                xLabel.Font = New Font(Me.Font, FontStyle.Bold)
-                If data(row, col) <> 0 Then xLabel.Text = data(row, col)
+                xLabel.Font = boldFont
+                If data(row, col) <> 0 Then xLabel.Text = data(row, col).ToString()
                 If row Mod 2 = 0 Then xLabel.BackColor = Color.FromArgb(&H10000000)
                 TableLayoutPanel1.Controls.Add(xLabel, col + 1, row + 1)
             Next

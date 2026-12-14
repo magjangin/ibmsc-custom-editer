@@ -239,19 +239,15 @@ Partial Public Class MainWindow
     End Sub
 
     Private Function IsLabelMatch(note As Note, index As Integer) As Boolean
-        If TBShowFileName.Checked Then
-            Dim wavidx = Notes(index).Value / 10000
-            Dim wav = hWAV(wavidx)
-            If hWAV(note.Value / 10000) = wav Then
-                Return True
-            End If
-        Else
-            If note.Value = Notes(index).Value Then
-                Return True
+        If index < 0 OrElse index > UBound(Notes) Then Return False
+        If TBShowFileName.Checked AndAlso Not IsColumnNumeric(note.ColumnIndex) AndAlso Not IsColumnNumeric(Notes(index).ColumnIndex) Then
+            Dim wavidx As Long = Notes(index).Value \ 10000L
+            Dim candIdx As Long = note.Value \ 10000L
+            If wavidx >= 1 AndAlso wavidx <= UBound(hWAV) AndAlso candIdx >= 1 AndAlso candIdx <= UBound(hWAV) Then
+                Return hWAV(CInt(candIdx)) = hWAV(CInt(wavidx))
             End If
         End If
-
-        Return False
+        Return note.Value = Notes(index).Value
     End Function
 
     Private Sub DecreaseCurrentWav()
@@ -279,33 +275,41 @@ Partial Public Class MainWindow
 
     Private Sub MoveToBGM(xUndo As UndoRedo.LinkedURCmd, xRedo As UndoRedo.LinkedURCmd)
         Dim xBaseRedo As UndoRedo.LinkedURCmd = xRedo
+        Dim occupiedBgmCols As New HashSet(Of Integer)()
+        Dim upper As Integer = UBound(Notes)
 
-        For xI2 As Integer = 1 To UBound(Notes)
+        For xI2 As Integer = 1 To upper
             If Not Notes(xI2).Selected Then Continue For
 
-            With Notes(xI2)
-                Dim currentBGMColumn As Integer = niB
+            occupiedBgmCols.Clear()
+            Dim targetStart As Double = Notes(xI2).VPosition
+            Dim targetEnd As Double = targetStart + If(NTInput, Notes(xI2).Length, 0.0R)
 
-                'TODO: optimize the for loops below
-                If NTInput Then
-                    For xI0 As Integer = 1 To UBound(Notes)
-                        Dim IntersectA = Notes(xI0).VPosition <= Notes(xI2).VPosition + Notes(xI2).Length
-                        Dim IntersectB = Notes(xI0).VPosition + Notes(xI0).Length >= Notes(xI2).VPosition
-                        If Notes(xI0).ColumnIndex = currentBGMColumn AndAlso IntersectA And IntersectB Then
-                            currentBGMColumn += 1 : xI0 = 1
-                        End If
-                    Next
-                Else
-                    For xI0 As Integer = 1 To UBound(Notes)
-                        If Notes(xI0).ColumnIndex = currentBGMColumn AndAlso Notes(xI0).VPosition = Notes(xI2).VPosition Then
-                            currentBGMColumn += 1 : xI0 = 1
-                        End If
-                    Next
-                End If
+            If NTInput Then
+                For xI0 As Integer = 1 To upper
+                    If xI0 = xI2 OrElse Notes(xI0).ColumnIndex < niB Then Continue For
+                    If Notes(xI0).VPosition > targetEnd Then Exit For
+                    If Notes(xI0).VPosition + Notes(xI0).Length >= targetStart Then
+                        occupiedBgmCols.Add(Notes(xI0).ColumnIndex)
+                    End If
+                Next
+            Else
+                For xI0 As Integer = 1 To upper
+                    If xI0 = xI2 OrElse Notes(xI0).ColumnIndex < niB Then Continue For
+                    If Notes(xI0).VPosition > targetStart Then Exit For
+                    If Notes(xI0).VPosition = targetStart Then
+                        occupiedBgmCols.Add(Notes(xI0).ColumnIndex)
+                    End If
+                Next
+            End If
 
-                Me.RedoMoveNote(Notes(xI2), currentBGMColumn, .VPosition, xUndo, xRedo)
-                .ColumnIndex = currentBGMColumn
-            End With
+            Dim currentBGMColumn As Integer = niB
+            Do While occupiedBgmCols.Contains(currentBGMColumn)
+                currentBGMColumn += 1
+            Loop
+
+            Me.RedoMoveNote(Notes(xI2), currentBGMColumn, Notes(xI2).VPosition, xUndo, xRedo)
+            Notes(xI2).ColumnIndex = currentBGMColumn
         Next
         AddUndo(xUndo, xBaseRedo.Next)
         UpdatePairing()
@@ -498,14 +502,13 @@ Partial Public Class MainWindow
     Private Sub PanelPreviewNoteIndex(NoteIndex As Integer)
         'Play wav
         If ClickStopPreview Then PreviewNote("", True)
-        'My.Computer.Audio.Stop()
-        If NoteIndex > 0 And PreviewOnClick AndAlso Not IsColumnNumeric(Notes(NoteIndex).ColumnIndex) Then
-            Dim xI2 As Integer = Notes(NoteIndex).Value \ 10000
+        If NoteIndex > 0 AndAlso PreviewOnClick AndAlso Not IsColumnNumeric(Notes(NoteIndex).ColumnIndex) Then
+            Dim xI2 As Integer = CInt(Notes(NoteIndex).Value \ 10000L)
             If xI2 <= 0 Then xI2 = 1
-            If xI2 >= 1296 Then xI2 = 1295
+            If xI2 > UBound(hWAV) Then xI2 = UBound(hWAV)
 
-            If Not hWAV(xI2) = "" Then ' AndAlso Path.GetExtension(hWAV(xI2)).ToLower = ".wav" Then
-                Dim xFileLocation As String = IIf(ExcludeFileName(FileName) = "", InitPath, ExcludeFileName(FileName)) & "\" & hWAV(xI2)
+            If Not String.IsNullOrEmpty(hWAV(xI2)) Then
+                Dim xFileLocation As String = If(ExcludeFileName(FileName) = "", InitPath, ExcludeFileName(FileName)) & "\" & hWAV(xI2)
                 If Not ClickStopPreview Then PreviewNote("", True)
                 PreviewNote(xFileLocation, False)
             End If
