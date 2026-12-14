@@ -1,6 +1,9 @@
 ﻿Namespace Editor
 
     Public Class visualSettings
+        Implements IDisposable
+
+        Private disposedValue As Boolean = False
         Public ColumnTitle As SolidBrush
         Public ColumnTitleFont As Font
         Public Bg As SolidBrush
@@ -121,6 +124,39 @@
             kMouseOverE = vKMouseOverE
             kSelected = vKSelected
             kOpacity = vKOpacity
+        End Sub
+
+        Protected Overridable Sub Dispose(disposing As Boolean)
+            If Not disposedValue Then
+                If disposing Then
+                    If ColumnTitle IsNot Nothing Then ColumnTitle.Dispose()
+                    If ColumnTitleFont IsNot Nothing Then ColumnTitleFont.Dispose()
+                    If Bg IsNot Nothing Then Bg.Dispose()
+                    If pGrid IsNot Nothing Then pGrid.Dispose()
+                    If pSub IsNot Nothing Then pSub.Dispose()
+                    If pVLine IsNot Nothing Then pVLine.Dispose()
+                    If pMLine IsNot Nothing Then pMLine.Dispose()
+                    If pBGMWav IsNot Nothing Then pBGMWav.Dispose()
+                    If SelBox IsNot Nothing Then SelBox.Dispose()
+                    If PECursor IsNot Nothing Then PECursor.Dispose()
+                    If PEHalf IsNot Nothing Then PEHalf.Dispose()
+                    If PEMouseOver IsNot Nothing Then PEMouseOver.Dispose()
+                    If PESel IsNot Nothing Then PESel.Dispose()
+                    If PEBPM IsNot Nothing Then PEBPM.Dispose()
+                    If PEBPMFont IsNot Nothing Then PEBPMFont.Dispose()
+                    If kFont IsNot Nothing Then kFont.Dispose()
+                    If kMFont IsNot Nothing Then kMFont.Dispose()
+                    If kMouseOver IsNot Nothing Then kMouseOver.Dispose()
+                    If kMouseOverE IsNot Nothing Then kMouseOverE.Dispose()
+                    If kSelected IsNot Nothing Then kSelected.Dispose()
+                End If
+                disposedValue = True
+            End If
+        End Sub
+
+        Public Sub Dispose() Implements IDisposable.Dispose
+            Dispose(True)
+            GC.SuppressFinalize(Me)
         End Sub
     End Class
 

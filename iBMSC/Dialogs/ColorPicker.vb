@@ -130,116 +130,77 @@ Public Class ColorPicker
     End Sub
 
     Private Sub RefreshMain(ByVal xRegion As Rectangle)
-        Dim e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(PCMain.CreateGraphics, xRegion)
-        Dim xI1 As Integer
-        'Dim xWidth As Integer = PCMain.DisplayRectangle.Width
-        'Dim xHeight As Integer = PCMain.DisplayRectangle.Height
-        Dim xPrecision As Integer = tbPrecision.Value
+        If xRegion.Width <= 0 OrElse xRegion.Height <= 0 Then Return
+        Using targetGfx = PCMain.CreateGraphics()
+            Using e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(targetGfx, xRegion)
+                Dim xI1 As Integer
+                Dim xPrecision As Integer = Math.Max(1, tbPrecision.Value)
 
-        Select Case DrawingIndex
-            Case 0
-                Dim xHue As Integer = inH.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 128), _
-                                                    Color.White, _
-                                                    HSL2RGB(xHue, xI1 / 255 * 1000, 500)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              128)
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 128), _
-                                                    New Point(0, 256), _
-                                                    HSL2RGB(xHue, xI1 / 255 * 1000, 500), _
-                                                    Color.Black), _
-                                              xI1, _
-                                              128, _
-                                              xPrecision, _
-                                              128)
-                Next
-            Case 1
-                Dim xSaturation As Integer = inS.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 128), _
-                                                    Color.White, _
-                                                    HSL2RGB(xI1 / 255 * 360, xSaturation, 500)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              128)
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 128), _
-                                                    New Point(0, 256), _
-                                                    HSL2RGB(xI1 / 255 * 360, xSaturation, 500), _
-                                                    Color.Black), _
-                                              xI1, _
-                                              128, _
-                                              xPrecision, _
-                                              128)
-                Next
-            Case 2
-                Dim xLightness As Integer = inL.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 256), _
-                                                    HSL2RGB(xI1 / 255 * 360, 1000, xLightness), _
-                                                    HSL2RGB(xI1 / 255 * 360, 0, xLightness)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              256)
-                Next
-            Case 3
-                Dim xRed As Integer = inR.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 256), _
-                                                    Color.FromArgb(xRed, 255, xI1), _
-                                                    Color.FromArgb(xRed, 0, xI1)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              256)
-                Next
-            Case 4
-                Dim xGreen As Integer = inG.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 256), _
-                                                    Color.FromArgb(255, xGreen, xI1), _
-                                                    Color.FromArgb(0, xGreen, xI1)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              256)
-                Next
-            Case 5
-                Dim xBlue As Integer = inB.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                    New Point(0, 0), _
-                                                    New Point(0, 256), _
-                                                    Color.FromArgb(255, xI1, xBlue), _
-                                                    Color.FromArgb(0, xI1, xBlue)), _
-                                              xI1, _
-                                              0, _
-                                              xPrecision, _
-                                              256)
-                Next
-        End Select
+                Select Case DrawingIndex
+                    Case 0
+                        Dim xHue As Integer = inH.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Dim midCol As Color = HSL2RGB(xHue, xI1 / 255 * 1000, 500)
+                            Using bTop As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 128), Color.White, midCol),
+                                  bBot As New Drawing2D.LinearGradientBrush(New Point(0, 128), New Point(0, 256), midCol, Color.Black)
+                                e1.Graphics.FillRectangle(bTop, xI1, 0, xPrecision, 128)
+                                e1.Graphics.FillRectangle(bBot, xI1, 128, xPrecision, 128)
+                            End Using
+                        Next
+                    Case 1
+                        Dim xSaturation As Integer = inS.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Dim midCol As Color = HSL2RGB(xI1 / 255 * 360, xSaturation, 500)
+                            Using bTop As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 128), Color.White, midCol),
+                                  bBot As New Drawing2D.LinearGradientBrush(New Point(0, 128), New Point(0, 256), midCol, Color.Black)
+                                e1.Graphics.FillRectangle(bTop, xI1, 0, xPrecision, 128)
+                                e1.Graphics.FillRectangle(bBot, xI1, 128, xPrecision, 128)
+                            End Using
+                        Next
+                    Case 2
+                        Dim xLightness As Integer = inL.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256),
+                                                                         HSL2RGB(xI1 / 255 * 360, 1000, xLightness),
+                                                                         HSL2RGB(xI1 / 255 * 360, 0, xLightness))
+                                e1.Graphics.FillRectangle(b, xI1, 0, xPrecision, 256)
+                            End Using
+                        Next
+                    Case 3
+                        Dim xRed As Integer = inR.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256),
+                                                                         Color.FromArgb(xRed, 255, xI1),
+                                                                         Color.FromArgb(xRed, 0, xI1))
+                                e1.Graphics.FillRectangle(b, xI1, 0, xPrecision, 256)
+                            End Using
+                        Next
+                    Case 4
+                        Dim xGreen As Integer = inG.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256),
+                                                                         Color.FromArgb(255, xGreen, xI1),
+                                                                         Color.FromArgb(0, xGreen, xI1))
+                                e1.Graphics.FillRectangle(b, xI1, 0, xPrecision, 256)
+                            End Using
+                        Next
+                    Case 5
+                        Dim xBlue As Integer = inB.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256),
+                                                                         Color.FromArgb(255, xI1, xBlue),
+                                                                         Color.FromArgb(0, xI1, xBlue))
+                                e1.Graphics.FillRectangle(b, xI1, 0, xPrecision, 256)
+                            End Using
+                        Next
+                End Select
 
-        e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
-        e1.Graphics.DrawEllipse(IIf(inL.Value > 500, Pens.Black, Pens.White), mMain.X - 4, mMain.Y - 4, 8, 8)
+                e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                e1.Graphics.DrawEllipse(If(inL.Value > 500, Pens.Black, Pens.White), mMain.X - 4, mMain.Y - 4, 8, 8)
 
-        e1.Render(PCMain.CreateGraphics)
-        e1.Dispose()
+                e1.Render(targetGfx)
+            End Using
+        End Using
     End Sub
 
     Private Sub rbH_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles rbH.CheckedChanged
@@ -394,80 +355,67 @@ Public Class ColorPicker
     End Sub
 
     Private Sub Refresh1(ByVal xRegion As Rectangle)
-        Dim e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(PC1.CreateGraphics, xRegion)
-        Dim xI1 As Integer
-        Dim xWidth As Integer = PC1.DisplayRectangle.Width
-        Dim xPrecision As Integer = tbPrecision.Value
+        If xRegion.Width <= 0 OrElse xRegion.Height <= 0 Then Return
+        Using targetGfx = PC1.CreateGraphics()
+            Using e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(targetGfx, xRegion)
+                Dim xI1 As Integer
+                Dim xWidth As Integer = PC1.DisplayRectangle.Width
+                Dim xPrecision As Integer = Math.Max(1, tbPrecision.Value)
 
-        Select Case DrawingIndex
-            Case 0
-                Dim xxS As Integer = inS.Value
-                Dim xxL As Integer = inL.Value
-                For xI1 = 0 To 255 Step xPrecision
-                    e1.Graphics.FillRectangle(New Drawing.SolidBrush(HSL2RGB((255 - xI1) / 255 * 360, xxS, xxL)), 0, xI1, xWidth, xPrecision)
-                Next
-            Case 1
-                Dim xxH As Integer = inH.Value
-                Dim xxL As Integer = inL.Value
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                New Point(0, 0), _
-                                                New Point(0, 256), _
-                                                HSL2RGB(xxH, 1000, xxL), _
-                                                HSL2RGB(xxH, 0, xxL)), _
-                                            0, 0, xWidth, 256)
-            Case 2
-                Dim xxH As Integer = inH.Value
-                Dim xxS As Integer = inS.Value
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                     New Point(0, 0), _
-                                                     New Point(0, 128), _
-                                                     HSL2RGB(xxH, xxS, 1000), _
-                                                     HSL2RGB(xxH, xxS, 500)), _
-                                                 0, 0, xWidth, 128)
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                     New Point(0, 128), _
-                                                     New Point(0, 256), _
-                                                     HSL2RGB(xxH, xxS, 500), _
-                                                     HSL2RGB(xxH, xxS, 0)), _
-                                                 0, 128, xWidth, 128)
-            Case 3
-                Dim xxG As Integer = inG.Value
-                Dim xxB As Integer = inB.Value
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                New Point(0, 0), _
-                                                New Point(0, 256), _
-                                                Color.FromArgb(255, xxG, xxB), _
-                                                Color.FromArgb(0, xxG, xxB)), _
-                                            0, 0, xWidth, 256)
-            Case 4
-                Dim xxR As Integer = inR.Value
-                Dim xxB As Integer = inB.Value
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                New Point(0, 0), _
-                                                New Point(0, 256), _
-                                                Color.FromArgb(xxR, 255, xxB), _
-                                                Color.FromArgb(xxR, 0, xxB)), _
-                                            0, 0, xWidth, 256)
-            Case 5
-                Dim xxR As Integer = inR.Value
-                Dim xxG As Integer = inG.Value
-                e1.Graphics.FillRectangle(New Drawing2D.LinearGradientBrush( _
-                                                New Point(0, 0), _
-                                                New Point(0, 256), _
-                                                Color.FromArgb(xxR, xxG, 255), _
-                                                Color.FromArgb(xxR, xxG, 0)), _
-                                            0, 0, xWidth, 256)
-        End Select
+                Select Case DrawingIndex
+                    Case 0
+                        Dim xxS As Integer = inS.Value
+                        Dim xxL As Integer = inL.Value
+                        For xI1 = 0 To 255 Step xPrecision
+                            Using b As New Drawing.SolidBrush(HSL2RGB((255 - xI1) / 255 * 360, xxS, xxL))
+                                e1.Graphics.FillRectangle(b, 0, xI1, xWidth, xPrecision)
+                            End Using
+                        Next
+                    Case 1
+                        Dim xxH As Integer = inH.Value
+                        Dim xxL As Integer = inL.Value
+                        Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256), HSL2RGB(xxH, 1000, xxL), HSL2RGB(xxH, 0, xxL))
+                            e1.Graphics.FillRectangle(b, 0, 0, xWidth, 256)
+                        End Using
+                    Case 2
+                        Dim xxH As Integer = inH.Value
+                        Dim xxS As Integer = inS.Value
+                        Using bTop As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 128), HSL2RGB(xxH, xxS, 1000), HSL2RGB(xxH, xxS, 500)),
+                              bBot As New Drawing2D.LinearGradientBrush(New Point(0, 128), New Point(0, 256), HSL2RGB(xxH, xxS, 500), HSL2RGB(xxH, xxS, 0))
+                            e1.Graphics.FillRectangle(bTop, 0, 0, xWidth, 128)
+                            e1.Graphics.FillRectangle(bBot, 0, 128, xWidth, 128)
+                        End Using
+                    Case 3
+                        Dim xxG As Integer = inG.Value
+                        Dim xxB As Integer = inB.Value
+                        Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256), Color.FromArgb(255, xxG, xxB), Color.FromArgb(0, xxG, xxB))
+                            e1.Graphics.FillRectangle(b, 0, 0, xWidth, 256)
+                        End Using
+                    Case 4
+                        Dim xxR As Integer = inR.Value
+                        Dim xxB As Integer = inB.Value
+                        Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256), Color.FromArgb(xxR, 255, xxB), Color.FromArgb(xxR, 0, xxB))
+                            e1.Graphics.FillRectangle(b, 0, 0, xWidth, 256)
+                        End Using
+                    Case 5
+                        Dim xxR As Integer = inR.Value
+                        Dim xxG As Integer = inG.Value
+                        Using b As New Drawing2D.LinearGradientBrush(New Point(0, 0), New Point(0, 256), Color.FromArgb(xxR, xxG, 255), Color.FromArgb(xxR, xxG, 0))
+                            e1.Graphics.FillRectangle(b, 0, 0, xWidth, 256)
+                        End Using
+                End Select
 
-        Dim xTri1() As Point = {New Point(4, m1), New Point(-1, m1 - 2), New Point(-1, m1 + 2)}
-        Dim xTri2() As Point = {New Point(xWidth - 5, m1), New Point(xWidth, m1 - 2), New Point(xWidth, m1 + 2)}
+                Dim xTri1() As Point = {New Point(4, m1), New Point(-1, m1 - 2), New Point(-1, m1 + 2)}
+                Dim xTri2() As Point = {New Point(xWidth - 5, m1), New Point(xWidth, m1 - 2), New Point(xWidth, m1 + 2)}
 
-        e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
-        e1.Graphics.FillPolygon(IIf(inL.Value > 500, Brushes.Black, Brushes.White), xTri1)
-        e1.Graphics.FillPolygon(IIf(inL.Value > 500, Brushes.Black, Brushes.White), xTri2)
+                e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                Dim triBrush As Brush = If(inL.Value > 500, Brushes.Black, Brushes.White)
+                e1.Graphics.FillPolygon(triBrush, xTri1)
+                e1.Graphics.FillPolygon(triBrush, xTri2)
 
-        e1.Render(PC1.CreateGraphics)
-        e1.Dispose()
+                e1.Render(targetGfx)
+            End Using
+        End Using
     End Sub
 
     Private Sub PCA_MouseDown(ByVal sender As Object, ByVal e As System.Windows.Forms.MouseEventArgs) Handles PCA.MouseDown
@@ -488,38 +436,33 @@ Public Class ColorPicker
     End Sub
 
     Private Sub RefreshA(ByVal xRegion As Rectangle)
-        Dim e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(PCA.CreateGraphics, xRegion)
-        Dim xI1 As Integer
-        Dim xHeight As Integer = PCA.DisplayRectangle.Height
-        Dim xPrecision As Integer = tbPrecision.Value
-        Dim xColor As Color = Color.FromArgb(inR.Value, inG.Value, inB.Value)
-        'Dim xAlphaRect(314) As Rectangle
+        If xRegion.Width <= 0 OrElse xRegion.Height <= 0 Then Return
+        Using targetGfx = PCA.CreateGraphics()
+            Using e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(targetGfx, xRegion)
+                Dim xI1 As Integer
+                Dim xHeight As Integer = PCA.DisplayRectangle.Height
+                Dim xPrecision As Integer = Math.Max(1, tbPrecision.Value)
+                Dim xColor As Color = Color.FromArgb(inR.Value, inG.Value, inB.Value)
+                e1.Graphics.DrawImageUnscaledAndClipped(My.Resources.TransparentBG, xRegion)
 
-        'e1.Graphics.FillRectangle(Brushes.White, PCA.DisplayRectangle)
-        'For xI1 = 0 To 62
-        '    xAlphaRect(xI1 * 5) = New Rectangle(xI1 * 8, 0, 4, 4)
-        '    xAlphaRect(xI1 * 5 + 1) = New Rectangle(xI1 * 8 + 4, 4, 4, 4)
-        '    xAlphaRect(xI1 * 5 + 2) = New Rectangle(xI1 * 8, 8, 4, 4)
-        '    xAlphaRect(xI1 * 5 + 3) = New Rectangle(xI1 * 8 + 4, 12, 4, 4)
-        '    xAlphaRect(xI1 * 5 + 4) = New Rectangle(xI1 * 8, 16, 4, 4)
-        'Next
-        'e1.Graphics.FillRectangles(New Drawing.SolidBrush(Color.FromArgb(235, 235, 235)), xAlphaRect)
-        e1.Graphics.DrawImageUnscaledAndClipped(My.Resources.TransparentBG, xRegion)
+                For xI1 = 0 To 255 Step xPrecision
+                    Using b As New Drawing.SolidBrush(Color.FromArgb(xI1, xColor))
+                        e1.Graphics.FillRectangle(b, xI1, 0, xPrecision, xHeight)
+                    End Using
+                Next
 
-        For xI1 = 0 To 255 Step xPrecision
-            e1.Graphics.FillRectangle(New Drawing.SolidBrush(Color.FromArgb(xI1, xColor)), xI1, 0, xPrecision, xHeight)
-        Next
+                Dim xTri1() As Point = {New Point(mAlpha, 4), New Point(mAlpha - 2, -1), New Point(mAlpha + 2, -1)}
+                Dim xTri2() As Point = {New Point(mAlpha, xHeight - 5), New Point(mAlpha - 2, xHeight), New Point(mAlpha + 2, xHeight)}
+                xI1 = inL.Value + (255 - inA.Value) * 1000 / 255
 
-        Dim xTri1() As Point = {New Point(mAlpha, 4), New Point(mAlpha - 2, -1), New Point(mAlpha + 2, -1)}
-        Dim xTri2() As Point = {New Point(mAlpha, xHeight - 5), New Point(mAlpha - 2, xHeight), New Point(mAlpha + 2, xHeight)}
-        xI1 = inL.Value + (255 - inA.Value) * 1000 / 255
+                e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                Dim triBrush As Brush = If(xI1 > 500, Brushes.Black, Brushes.White)
+                e1.Graphics.FillPolygon(triBrush, xTri1)
+                e1.Graphics.FillPolygon(triBrush, xTri2)
 
-        e1.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
-        e1.Graphics.FillPolygon(IIf(xI1 > 500, Brushes.Black, Brushes.White), xTri1)
-        e1.Graphics.FillPolygon(IIf(xI1 > 500, Brushes.Black, Brushes.White), xTri2)
-
-        e1.Render(PCA.CreateGraphics)
-        e1.Dispose()
+                e1.Render(targetGfx)
+            End Using
+        End Using
     End Sub
 
     Private Sub tbPrecision_ValueChanged(ByVal sender As Object, ByVal e As System.EventArgs) Handles tbPrecision.ValueChanged
@@ -533,25 +476,34 @@ Public Class ColorPicker
     End Sub
 
     Private Sub RefreshPrev(ByVal xRegion As Rectangle)
-        Dim e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(pPrev.CreateGraphics, xRegion)
-        Dim xFont As Font = pPrev.Font
-        e1.Graphics.DrawImageUnscaledAndClipped(My.Resources.TransparentBG, xRegion)
+        If xRegion.Width <= 0 OrElse xRegion.Height <= 0 Then Return
+        Using targetGfx = pPrev.CreateGraphics()
+            Using e1 As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(targetGfx, xRegion)
+                Dim xFont As Font = pPrev.Font
+                e1.Graphics.DrawImageUnscaledAndClipped(My.Resources.TransparentBG, xRegion)
 
-        If xRegion.X < 62 Then
-            e1.Graphics.FillRectangle(New Drawing.SolidBrush(OrigColor), 0, 0, 61, 28)
-            e1.Graphics.DrawLine(New Pen(Color.FromKnownColor(KnownColor.WindowFrame)), 61, 0, 61, 28)
-            e1.Graphics.DrawString("Orig", xFont, IIf(OrigColor.GetBrightness + (255 - OrigColor.A) / 255 > 0.5, Brushes.Black, Brushes.White), _
-                                      31 - e1.Graphics.MeasureString("Orig", xFont).Width / 2, _
-                                      14 - e1.Graphics.MeasureString("Orig", xFont).Height / 2)
-        End If
+                If xRegion.X < 62 Then
+                    Using origBrush As New Drawing.SolidBrush(OrigColor)
+                        e1.Graphics.FillRectangle(origBrush, 0, 0, 61, 28)
+                    End Using
+                    e1.Graphics.DrawLine(SystemPens.WindowFrame, 61, 0, 61, 28)
+                    Dim origSize As SizeF = e1.Graphics.MeasureString("Orig", xFont)
+                    e1.Graphics.DrawString("Orig", xFont, If(OrigColor.GetBrightness + (255 - OrigColor.A) / 255 > 0.5, Brushes.Black, Brushes.White),
+                                           31 - origSize.Width / 2,
+                                           14 - origSize.Height / 2)
+                End If
 
-        e1.Graphics.FillRectangle(New Drawing.SolidBrush(NewColor), 62, 0, 61, 28)
-        e1.Graphics.DrawString("New", xFont, IIf(NewColor.GetBrightness + (255 - NewColor.A) / 255 > 0.5, Brushes.Black, Brushes.White), _
-                               93 - e1.Graphics.MeasureString("New", xFont).Width / 2, _
-                               14 - e1.Graphics.MeasureString("New", xFont).Height / 2)
+                Using newBrush As New Drawing.SolidBrush(NewColor)
+                    e1.Graphics.FillRectangle(newBrush, 62, 0, 61, 28)
+                End Using
+                Dim newSize As SizeF = e1.Graphics.MeasureString("New", xFont)
+                e1.Graphics.DrawString("New", xFont, If(NewColor.GetBrightness + (255 - NewColor.A) / 255 > 0.5, Brushes.Black, Brushes.White),
+                                       93 - newSize.Width / 2,
+                                       14 - newSize.Height / 2)
 
-        e1.Render(pPrev.CreateGraphics)
-        e1.Dispose()
+                e1.Render(targetGfx)
+            End Using
+        End Using
     End Sub
 
     Private Sub tStr_GotFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles tStr.GotFocus
