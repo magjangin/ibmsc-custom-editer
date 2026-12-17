@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # μBMSC Custom Editor (`ibmsc-custom-editer`)
 
 Windows 10 / 11 64비트 환경과 대용량 BMS/BME/BML/PMS 커스텀 채보 제작 워크플로에 맞춰 안정성·렌더링 성능·외부 플레이어 호환성을 강화한 **iBMSC / μBMSC (VB.NET WinForms, .NET Framework 4.8)** 커스텀 포크입니다.
