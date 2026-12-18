@@ -1,3 +1,5 @@
+[한국어](ARCHITECTURE.md) · [English](../docs-en/ARCHITECTURE.md) · [日本語](../docs-ja/ARCHITECTURE.md) · [简体中文](../docs-zh-CN/ARCHITECTURE.md)
+
 # μBMSC Custom Editor — 아키텍처 및 포맷 명세 (`ARCHITECTURE.md`)
 
 ## 1. 시간·좌표 모델 (Tick-Based Timing Model)

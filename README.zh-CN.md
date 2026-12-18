@@ -78,8 +78,8 @@ msbuild iBMSC.sln /t:Build /p:Configuration=Debug /v:minimal
 | `iBMSC/EditorPersistent.vb` | 设置（`iBMSC.Settings.xml`）、主题（`*.Theme.xml`）、语言包（`*.Lang.xml`）加载器 |
 | `iBMSC/TimeSelectionOps.vb` | 基于时间范围选择的 BPM 倍速/区间变速及 STOP 转换 |
 | `iBMSC/Data/` | 默认多语言语言包（`kor`、`eng`、`jpn`、`chs`）及主题预设 XML |
-| `docs/ARCHITECTURE.md` | 刻时间模型、内部列与 BMS 通道的映射、`.ibmsc` 二进制规范及复杂度表 |
-| `docs/AUDIT_REPORT.md` | 各轮次的全面审计结果、瓶颈解决及更新健壮性强化的历史 |
+| [`docs-zh-CN/ARCHITECTURE.md`](docs-zh-CN/ARCHITECTURE.md) | 刻时间模型、内部列与 BMS 通道的映射、`.ibmsc` 二进制规范及复杂度表 |
+| [`docs-zh-CN/AUDIT_REPORT.md`](docs-zh-CN/AUDIT_REPORT.md) | 各轮次的全面审计结果、瓶颈解决及更新健壮性强化的历史 |
 
 ---
 

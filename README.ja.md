@@ -78,8 +78,8 @@ msbuild iBMSC.sln /t:Build /p:Configuration=Debug /v:minimal
 | `iBMSC/EditorPersistent.vb` | 設定（`iBMSC.Settings.xml`）、テーマ（`*.Theme.xml`）、言語パック（`*.Lang.xml`）のローダー |
 | `iBMSC/TimeSelectionOps.vb` | 時間範囲選択に基づく BPM 倍速/区間速度変化と STOP 変換 |
 | `iBMSC/Data/` | 標準の多言語言語パック（`kor`、`eng`、`jpn`、`chs`）とテーマプリセット XML |
-| `docs/ARCHITECTURE.md` | ティックタイミングモデル、内部カラムと BMS チャンネルの対応、`.ibmsc` バイナリ仕様と計算量の表 |
-| `docs/AUDIT_REPORT.md` | サイクルごとの全数監査結果、ボトルネック解消とアップデート耐性強化の履歴 |
+| [`docs-ja/ARCHITECTURE.md`](docs-ja/ARCHITECTURE.md) | ティックタイミングモデル、内部カラムと BMS チャンネルの対応、`.ibmsc` バイナリ仕様と計算量の表 |
+| [`docs-ja/AUDIT_REPORT.md`](docs-ja/AUDIT_REPORT.md) | サイクルごとの全数監査結果、ボトルネック解消とアップデート耐性強化の履歴 |
 
 ---
 

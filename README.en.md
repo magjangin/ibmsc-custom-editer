@@ -78,8 +78,8 @@ msbuild iBMSC.sln /t:Build /p:Configuration=Debug /v:minimal
 | `iBMSC/EditorPersistent.vb` | Loader for settings (`iBMSC.Settings.xml`), themes (`*.Theme.xml`) and language packs (`*.Lang.xml`) |
 | `iBMSC/TimeSelectionOps.vb` | BPM scaling, per-section speed changes and STOP conversion based on time-range selection |
 | `iBMSC/Data/` | Default multilingual language packs (`kor`, `eng`, `jpn`, `chs`) and theme preset XML |
-| `docs/ARCHITECTURE.md` | Tick timing model, internal column-to-BMS channel mapping, `.ibmsc` binary specification and complexity tables |
-| `docs/AUDIT_REPORT.md` | Results of full audits per cycle, and the history of bottleneck fixes and update-resilience hardening |
+| [`docs-en/ARCHITECTURE.md`](docs-en/ARCHITECTURE.md) | Tick timing model, internal column-to-BMS channel mapping, `.ibmsc` binary specification and complexity tables |
+| [`docs-en/AUDIT_REPORT.md`](docs-en/AUDIT_REPORT.md) | Results of full audits per cycle, and the history of bottleneck fixes and update-resilience hardening |
 
 ---
 

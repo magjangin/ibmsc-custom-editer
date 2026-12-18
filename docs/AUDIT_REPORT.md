@@ -1,3 +1,5 @@
+[한국어](AUDIT_REPORT.md) · [English](../docs-en/AUDIT_REPORT.md) · [日本語](../docs-ja/AUDIT_REPORT.md) · [简体中文](../docs-zh-CN/AUDIT_REPORT.md)
+
 # 전수 감사 및 개선 리포트 (`AUDIT_REPORT.md`)
 
 본 문서는 `ibmsc-custom-editer` 저장소의 전체 파일 전수 감사, 병목 해결, 업데이트 내성 강화 이력을 사이클별로 기록합니다.
